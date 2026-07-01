@@ -164,245 +164,115 @@
     <!--End of Tawk.to Script-->
 
     <div id="root"></div>
-  
 
-    <!-- SalvagePilot stable inline quote form integration. Do not edit compiled React bundle. -->
+    <!-- SalvagePilot inline-form behavior: disables quote popups and routes CTA buttons to the inline form. -->
     <script>
       (function () {
-        var LEAD_API = "https://api.salvagepilot.com/api/leads";
-        var SITE_URL = "https://www.bigskysalvage.us";
-        var FORM_NAME = "Main Contact";
-        var FORM_TYPE = "Google Ads";
-        var CLEAR_KEY = "sp_quote_form_clear";
-        var initialized = false;
-
-        function normText(el) {
-          return ((el && el.textContent) || "").replace(/\s+/g, " ").trim().toLowerCase();
+        function isQuoteForm(form) {
+          return !!(
+            form &&
+            form.querySelector('[name="name"]') &&
+            form.querySelector('[name="email"]') &&
+            form.querySelector('[name="phone"]') &&
+            form.querySelector('[name="year"]') &&
+            form.querySelector('[name="make"]') &&
+            form.querySelector('[name="model"]') &&
+            form.querySelector('[name="partType"]')
+          );
         }
 
-        function isThankYouPage() {
-          return window.location.pathname.replace(/\/+$/, "").toLowerCase() === "/thankyou";
+        function getInlineQuoteForm() {
+          var forms = Array.prototype.slice.call(document.querySelectorAll('form'));
+          return forms.find(isQuoteForm) || null;
         }
 
-        function getParam(name) {
-          try { return new URLSearchParams(window.location.search).get(name) || ""; }
-          catch (e) { return ""; }
-        }
-
-        function findQuoteForm() {
-          var forms = Array.prototype.slice.call(document.querySelectorAll("form"));
-          for (var i = 0; i < forms.length; i++) {
-            var f = forms[i];
-            if (f.querySelector('[name="name"]') &&
-                f.querySelector('[name="email"]') &&
-                f.querySelector('[name="phone"]') &&
-                f.querySelector('[name="year"]') &&
-                f.querySelector('[name="make"]') &&
-                f.querySelector('[name="model"]') &&
-                f.querySelector('[name="partType"]')) {
-              f.setAttribute("data-sp-inline-quote-form", "true");
-              return f;
-            }
-          }
-          return null;
-        }
-
-        function field(form, name) { return form ? form.querySelector('[name="' + name + '"]') : null; }
-        function val(form, name) {
-          var f = field(form, name);
-          return f && typeof f.value === "string" ? f.value.trim() : "";
-        }
-
-        function nativeSetValue(el, value) {
-          if (!el) return;
-          var proto = el.tagName === "SELECT" ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
-          var desc = Object.getOwnPropertyDescriptor(proto, "value");
-          if (desc && desc.set) desc.set.call(el, value); else el.value = value;
-          el.dispatchEvent(new Event("input", { bubbles: true }));
-          el.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-
-        function resetSubmitButton(form) {
+        function resetQuoteFormDom() {
+          var form = getInlineQuoteForm();
           if (!form) return;
-          var btn = form.querySelector('button[type="submit"], button');
-          if (!btn) return;
-          btn.disabled = false;
-          btn.removeAttribute("disabled");
-          btn.textContent = "SUBMIT REQUEST";
-          btn.dataset.spSubmitting = "false";
+          try { form.reset(); } catch (e) {}
+          form.querySelectorAll('input, select, textarea').forEach(function (field) {
+            if (field.type === 'checkbox' || field.type === 'radio') field.checked = false;
+            else field.value = '';
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+            button.disabled = false;
+            button.textContent = button.dataset.originalText || 'Submit Request';
+          });
         }
 
-        function clearQuoteForm() {
+        function clearQuoteStorage() {
           try {
-            Object.keys(localStorage).forEach(function (k) {
-              if (/quote|lead|form|request|autoPart|auto-part|salvage|bigsky/i.test(k)) localStorage.removeItem(k);
+            Object.keys(localStorage).forEach(function (key) {
+              if (/quote|form|lead|autoPart|part|vehicle|request/i.test(key)) localStorage.removeItem(key);
+            });
+            Object.keys(sessionStorage).forEach(function (key) {
+              if (/quote|form|lead|autoPart|part|vehicle|request/i.test(key)) sessionStorage.removeItem(key);
             });
           } catch (e) {}
-          try {
-            Object.keys(sessionStorage).forEach(function (k) {
-              if (k !== CLEAR_KEY && /quote|lead|form|request|autoPart|auto-part|salvage|bigsky/i.test(k)) sessionStorage.removeItem(k);
-            });
-          } catch (e) {}
+        }
 
-          var form = findQuoteForm();
-          if (form) {
-            try { form.reset(); } catch (e) {}
-            ["name", "email", "phone", "year", "make", "model", "partType"].forEach(function (n) {
-              nativeSetValue(field(form, n), "");
-            });
-            resetSubmitButton(form);
+        function focusInlineQuoteForm() {
+          var form = getInlineQuoteForm();
+          if (!form) return false;
+          form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(function () {
+            var firstName = form.querySelector('[name="name"]');
+            if (firstName) firstName.focus({ preventScroll: true });
+          }, 350);
+          return true;
+        }
+
+        function isQuoteCta(target) {
+          if (!target || !target.closest) return false;
+          var el = target.closest('button, a');
+          if (!el) return false;
+          var href = (el.getAttribute('href') || '').toLowerCase();
+          if (href.indexOf('tel:') === 0 || href.indexOf('mailto:') === 0) return false;
+          var text = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+          return text === 'free quote' || text === 'get a quote' || text === 'get quote' || text === 'get free quote' || text === 'contact us';
+        }
+
+        document.addEventListener('click', function (event) {
+          if (!isQuoteCta(event.target)) return;
+          if (!focusInlineQuoteForm()) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+        }, true);
+
+        window.addEventListener('pageshow', function () {
+          if (window.location.pathname === '/' || window.location.pathname === '') {
+            clearQuoteStorage();
+            resetQuoteFormDom();
           }
-        }
-
-        function scrollToInlineForm() {
-          var form = findQuoteForm();
-          if (!form) return;
-          var name = field(form, "name");
-          var y = Math.max(0, form.getBoundingClientRect().top + window.pageYOffset - 100);
-          window.scrollTo({ top: y, behavior: "smooth" });
-          window.setTimeout(function () {
-            try { if (name) name.focus({ preventScroll: true }); }
-            catch (e) { if (name) name.focus(); }
-          }, 450);
-        }
-
-        function isQuoteButton(el) {
-          var button = el && el.closest ? el.closest("button, a") : null;
-          if (!button) return false;
-          var text = normText(button);
-          if (!text) return false;
-          if (text.indexOf("submit") >= 0 || text.indexOf("call") >= 0) return false;
-          return text === "free quote" || text === "get free quote" || text === "contact us" || text === "get a quote";
-        }
-
-        function interceptQuoteButtons(e) {
-          if (isThankYouPage()) return;
-          if (!isQuoteButton(e.target)) return;
-          e.preventDefault();
-          e.stopPropagation();
-          if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-          scrollToInlineForm();
-        }
-
-        function payloadFrom(form) {
-          var year = val(form, "year"), make = val(form, "make"), model = val(form, "model"), partType = val(form, "partType");
-          return {
-            site_url: SITE_URL,
-            form_name: FORM_NAME,
-            form_type: FORM_TYPE,
-            source: "Website",
-            contact_name: val(form, "name"),
-            contact_email: val(form, "email"),
-            contact_phone: val(form, "phone"),
-            message: "Need " + year + " " + make + " " + model + " " + partType,
-            utm_source: getParam("utm_source"),
-            utm_medium: getParam("utm_medium"),
-            utm_campaign: getParam("utm_campaign"),
-            utm_term: getParam("utm_term"),
-            utm_content: getParam("utm_content"),
-            gclid: getParam("gclid"),
-            gbraid: getParam("gbraid"),
-            wbraid: getParam("wbraid"),
-            fbclid: getParam("fbclid"),
-            msclkid: getParam("msclkid"),
-            business_data: { year: year, make: make, model: model, part_type: partType }
-          };
-        }
-
-        function submitInlineForm(e) {
-          var form = e.target;
-          if (!form || form.getAttribute("data-sp-inline-quote-form") !== "true") {
-            form = findQuoteForm();
-            if (!form || e.target !== form) return;
-          }
-          e.preventDefault();
-          e.stopPropagation();
-          if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-
-          var required = ["name", "email", "phone", "year", "make", "model", "partType"];
-          for (var i = 0; i < required.length; i++) {
-            if (!val(form, required[i])) { alert("Please fill in all required fields."); return; }
-          }
-
-          var btn = form.querySelector('button[type="submit"], button');
-          if (btn && btn.dataset.spSubmitting === "true") return;
-          if (btn) {
-            btn.dataset.spSubmitting = "true";
-            btn.disabled = true;
-            btn.setAttribute("disabled", "disabled");
-            btn.textContent = "SUBMITTING...";
-          }
-
-          fetch(LEAD_API, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payloadFrom(form))
-          })
-          .then(function (response) {
-            if (!response.ok) return response.text().then(function (body) { throw new Error(body || "Lead submission failed"); });
-            return response.json();
-          })
-          .then(function () {
-            sessionStorage.setItem(CLEAR_KEY, "1");
-            clearQuoteForm();
-            window.location.href = "/thankyou?submitted=1";
-          })
-          .catch(function (err) {
-            console.error("SalvagePilot lead submission failed", err);
-            alert("There was an error submitting your request. Please try again or call us.");
-            resetSubmitButton(form);
-          });
-        }
-
-        function cleanFooter() {
-          var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-          var nodes = [];
-          while (walker.nextNode()) nodes.push(walker.currentNode);
-          nodes.forEach(function (n) {
-            var t = n.nodeValue || "";
-            if (t.indexOf("Distributed by Webhooks Studio") >= 0 || t.indexOf("Developed by Charanraj") >= 0) n.nodeValue = "";
-            if (t.indexOf("© 2026 Big Sky Salvage. All rights reserved") >= 0) n.nodeValue = "© 2026 Big Sky Salvage LLC. All rights reserved.";
-          });
-        }
-
-        function thankYouCleanupAndBackButtons() {
-          if (!isThankYouPage()) return;
-          clearQuoteForm();
-          document.addEventListener("click", function (e) {
-            var button = e.target && e.target.closest ? e.target.closest("button, a") : null;
-            var text = normText(button);
-            if (text === "back to home" || text === "go back") {
-              e.preventDefault();
-              e.stopPropagation();
-              if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-              sessionStorage.setItem(CLEAR_KEY, "1");
-              window.location.href = "/";
-            }
-          }, true);
-        }
-
-        function init() {
-          if (initialized) return;
-          initialized = true;
-          document.addEventListener("click", interceptQuoteButtons, true);
-          document.addEventListener("submit", submitInlineForm, true);
-          thankYouCleanupAndBackButtons();
-          window.addEventListener("pageshow", function () {
-            if (sessionStorage.getItem(CLEAR_KEY) === "1") {
-              sessionStorage.removeItem(CLEAR_KEY);
-              clearQuoteForm();
-              window.setTimeout(clearQuoteForm, 100);
-              window.setTimeout(clearQuoteForm, 500);
-            }
-          });
-          window.setTimeout(function () { findQuoteForm(); cleanFooter(); }, 500);
-          window.setTimeout(function () { findQuoteForm(); cleanFooter(); }, 1500);
-        }
-
-        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-        else init();
+        });
       })();
     </script>
 
-  </body>
+  
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  function focusName(e){
+    e.preventDefault();
+    const form=document.querySelector('form');
+    if(form){
+      form.scrollIntoView({behavior:'smooth',block:'center'});
+      setTimeout(function(){
+        const f=form.querySelector('input[name="name"]');
+        if(f){f.focus();}
+      },350);
+    }
+  }
+  document.querySelectorAll('a,button').forEach(function(el){
+    const t=(el.textContent||'').trim().toLowerCase();
+    if(t==='free quote'||t==='contact us'||t==='get a quote'){
+      el.addEventListener('click',focusName,true);
+    }
+  });
+});
+</script>
+
+</body>
 </html>
