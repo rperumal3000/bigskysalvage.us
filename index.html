@@ -164,5 +164,145 @@
     <!--End of Tawk.to Script-->
 
     <div id="root"></div>
+
+    <!-- SalvagePilot lead form integration: submits the quote form to SalvagePilot and prevents duplicate popup behavior. -->
+    <script>
+      (function () {
+        var SALVAGEPILOT_LEAD_API = "https://api.salvagepilot.com/api/leads";
+        var SITE_URL = "https://www.bigskysalvage.us";
+        var FORM_NAME = "Main Contact";
+        var FORM_TYPE = "Google Ads";
+
+        function getParam(name) {
+          try {
+            return new URLSearchParams(window.location.search).get(name) || "";
+          } catch (e) {
+            return "";
+          }
+        }
+
+        function getFormValue(form, name) {
+          var field = form.querySelector('[name="' + name + '"]');
+          return field && typeof field.value === "string" ? field.value.trim() : "";
+        }
+
+        function isQuoteForm(form) {
+          return !!(
+            form &&
+            form.querySelector('[name="name"]') &&
+            form.querySelector('[name="email"]') &&
+            form.querySelector('[name="phone"]') &&
+            form.querySelector('[name="year"]') &&
+            form.querySelector('[name="make"]') &&
+            form.querySelector('[name="model"]') &&
+            form.querySelector('[name="partType"]')
+          );
+        }
+
+        function findQuoteFormFromEvent(event) {
+          var target = event.target;
+          if (!target || !target.closest) return null;
+          return target.closest('form');
+        }
+
+        function setSubmitting(form, submitting) {
+          var button = form.querySelector('button[type="submit"]');
+          if (!button) return;
+          button.disabled = submitting;
+          button.dataset.originalText = button.dataset.originalText || button.textContent;
+          button.textContent = submitting ? "SUBMITTING..." : button.dataset.originalText;
+        }
+
+        function submitLeadForm(event) {
+          var form = event.target;
+          if (!isQuoteForm(form)) return;
+
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+
+          var name = getFormValue(form, "name");
+          var email = getFormValue(form, "email");
+          var phone = getFormValue(form, "phone");
+          var year = getFormValue(form, "year");
+          var make = getFormValue(form, "make");
+          var model = getFormValue(form, "model");
+          var partType = getFormValue(form, "partType");
+
+          if (!name || !email || !phone || !year || !make || !model || !partType) {
+            alert("Please fill in all required fields.");
+            return;
+          }
+
+          var payload = {
+            site_url: SITE_URL,
+            form_name: FORM_NAME,
+            form_type: FORM_TYPE,
+            contact_name: name,
+            contact_email: email,
+            contact_phone: phone,
+            message: "Need " + year + " " + make + " " + model + " " + partType,
+            source: "Website",
+            utm_source: getParam("utm_source"),
+            utm_medium: getParam("utm_medium"),
+            utm_campaign: getParam("utm_campaign"),
+            utm_term: getParam("utm_term"),
+            utm_content: getParam("utm_content"),
+            gclid: getParam("gclid"),
+            gbraid: getParam("gbraid"),
+            wbraid: getParam("wbraid"),
+            fbclid: getParam("fbclid"),
+            msclkid: getParam("msclkid"),
+            business_data: {
+              year: year,
+              make: make,
+              model: model,
+              part_type: partType
+            }
+          };
+
+          setSubmitting(form, true);
+
+          fetch(SALVAGEPILOT_LEAD_API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          })
+            .then(function (response) {
+              if (!response.ok) {
+                return response.text().then(function (body) {
+                  throw new Error(body || "Lead submission failed");
+                });
+              }
+              return response.json();
+            })
+            .then(function () {
+              window.location.assign("/thankyou");
+            })
+            .catch(function (error) {
+              console.error("SalvagePilot lead submission failed:", error);
+              alert("There was an error submitting your request. Please try again or call us.");
+              setSubmitting(form, false);
+            });
+        }
+
+        // Prevent the surrounding modal/card click handlers from reopening the same form when dropdowns are used.
+        function stopQuoteFieldPopup(event) {
+          var target = event.target;
+          if (!target || !target.closest) return;
+          if (!target.matches('select, input, textarea, option')) return;
+          var form = target.closest('form');
+          if (!isQuoteForm(form)) return;
+          event.stopPropagation();
+        }
+
+        document.addEventListener("submit", submitLeadForm, true);
+        document.addEventListener("click", stopQuoteFieldPopup, true);
+        document.addEventListener("mousedown", stopQuoteFieldPopup, true);
+        document.addEventListener("pointerdown", stopQuoteFieldPopup, true);
+        document.addEventListener("touchstart", stopQuoteFieldPopup, true);
+      })();
+    </script>
+
   </body>
 </html>
