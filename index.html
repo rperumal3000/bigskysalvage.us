@@ -286,21 +286,35 @@
             });
         }
 
-        // Prevent the surrounding modal/card click handlers from reopening the same form when dropdowns are used.
+        // Disable duplicate popup/modal behavior from the bundled site script.
+        // The quote form itself remains usable; events from fields/buttons are stopped
+        // before parent cards/modal open handlers can treat the click as a new open request.
         function stopQuoteFieldPopup(event) {
           var target = event.target;
           if (!target || !target.closest) return;
-          if (!target.matches('select, input, textarea, option')) return;
           var form = target.closest('form');
           if (!isQuoteForm(form)) return;
+
+          // Do not block browser default behavior. Selects still open, inputs still type,
+          // and the submit button still submits. Only block parent popup handlers.
           event.stopPropagation();
+          if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+        }
+
+        function installPopupBlocker(target) {
+          if (!target || !target.addEventListener) return;
+          target.addEventListener("click", stopQuoteFieldPopup, true);
+          target.addEventListener("mousedown", stopQuoteFieldPopup, true);
+          target.addEventListener("mouseup", stopQuoteFieldPopup, true);
+          target.addEventListener("pointerdown", stopQuoteFieldPopup, true);
+          target.addEventListener("pointerup", stopQuoteFieldPopup, true);
+          target.addEventListener("touchstart", stopQuoteFieldPopup, true);
+          target.addEventListener("touchend", stopQuoteFieldPopup, true);
         }
 
         document.addEventListener("submit", submitLeadForm, true);
-        document.addEventListener("click", stopQuoteFieldPopup, true);
-        document.addEventListener("mousedown", stopQuoteFieldPopup, true);
-        document.addEventListener("pointerdown", stopQuoteFieldPopup, true);
-        document.addEventListener("touchstart", stopQuoteFieldPopup, true);
+        installPopupBlocker(window);
+        installPopupBlocker(document);
       })();
     </script>
 
