@@ -181,9 +181,32 @@
           );
         }
 
+        function isVisible(el) {
+          if (!el) return false;
+          var style = window.getComputedStyle(el);
+          if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+          var rect = el.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0;
+        }
+
+        function looksLikePopup(el) {
+          var node = el;
+          while (node && node !== document.body) {
+            var style = window.getComputedStyle(node);
+            var role = (node.getAttribute && (node.getAttribute('role') || '')).toLowerCase();
+            var cls = (node.className || '').toString().toLowerCase();
+            if (role === 'dialog' || role === 'modal') return true;
+            if (/modal|popup|dialog|overlay/.test(cls)) return true;
+            if ((style.position === 'fixed' || style.position === 'absolute') && Number(style.zIndex || 0) >= 10) return true;
+            node = node.parentElement;
+          }
+          return false;
+        }
+
         function getInlineQuoteForm() {
-          var forms = Array.prototype.slice.call(document.querySelectorAll('form'));
-          return forms.find(isQuoteForm) || null;
+          var forms = Array.prototype.slice.call(document.querySelectorAll('form')).filter(isQuoteForm).filter(isVisible);
+          var inlineForms = forms.filter(function (form) { return !looksLikePopup(form); });
+          return inlineForms[0] || forms[0] || null;
         }
 
         function resetQuoteFormDom() {
@@ -213,14 +236,46 @@
           } catch (e) {}
         }
 
+        function findNameField(form) {
+          if (!form) return null;
+          var selectors = [
+            'input[name="name"]',
+            'input[name="fullName"]',
+            'input[name="firstName"]',
+            'input[name*="name" i]',
+            'input[placeholder*="name" i]',
+            'input[aria-label*="name" i]'
+          ];
+          for (var i = 0; i < selectors.length; i++) {
+            var field = form.querySelector(selectors[i]);
+            if (field && isVisible(field) && !field.disabled && field.type !== 'hidden') return field;
+          }
+          var inputs = Array.prototype.slice.call(form.querySelectorAll('input, textarea')).filter(function (field) {
+            var type = (field.type || '').toLowerCase();
+            return isVisible(field) && !field.disabled && type !== 'hidden' && type !== 'submit' && type !== 'button' && type !== 'checkbox' && type !== 'radio';
+          });
+          return inputs[0] || null;
+        }
+
         function focusInlineQuoteForm() {
           var form = getInlineQuoteForm();
           if (!form) return false;
-          form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          setTimeout(function () {
-            var firstName = form.querySelector('[name="name"]');
-            if (firstName) firstName.focus({ preventScroll: true });
-          }, 350);
+
+          function doFocus() {
+            var currentForm = getInlineQuoteForm() || form;
+            var firstName = findNameField(currentForm);
+            currentForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (firstName) {
+              try { firstName.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+              try { firstName.focus({ preventScroll: true }); } catch (e) { firstName.focus(); }
+              try { firstName.click(); } catch (e) {}
+            }
+          }
+
+          doFocus();
+          setTimeout(doFocus, 150);
+          setTimeout(doFocus, 450);
+          setTimeout(doFocus, 900);
           return true;
         }
 
