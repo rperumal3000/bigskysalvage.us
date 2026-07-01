@@ -267,7 +267,7 @@
             currentForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
             if (firstName) {
               try { firstName.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
-              try { firstName.focus({ preventScroll: true }); } catch (e) { firstName.focus(); }
+              try { firstName.focus({ preventScroll: true }); } catch (e) { firstName.focus({preventScroll:true}); }
               try { firstName.click(); } catch (e) {}
             }
           }
