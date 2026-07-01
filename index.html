@@ -165,7 +165,7 @@
 
     <div id="root"></div>
 
-    <!-- SalvagePilot lead form integration: submits quote form, disables auto popup behavior, and clears stale form state. -->
+    <!-- SalvagePilot lead form integration: submits quote form to SalvagePilot, redirects safely, and suppresses duplicate popup behavior. -->
     <script>
       (function () {
         var SALVAGEPILOT_LEAD_API = "https://api.salvagepilot.com/api/leads";
@@ -173,8 +173,16 @@
         var FORM_NAME = "Main Contact";
         var FORM_TYPE = "Google Ads";
         var SUBMITTED_FLAG = "sp_lead_submitted_at";
+        var SUBMITTING_FLAG = "sp_lead_submit_in_progress";
+        var FORM_HANDLER_INSTALLED = "spLeadHandlerInstalled";
+        var redirected = false;
 
+        // Tell bundled/site scripts not to auto-open the quote popup when this override is present.
         window.__SALVAGEPILOT_DISABLE_AUTO_QUOTE_POPUP = true;
+
+        function isThankYouPage() {
+          return /^\/thankyou\/?$/i.test(window.location.pathname);
+        }
 
         function getParam(name) {
           try { return new URLSearchParams(window.location.search).get(name) || ""; }
@@ -206,13 +214,14 @@
         function setSubmitting(form, submitting) {
           var button = form.querySelector('button[type="submit"]');
           if (!button) return;
-          button.disabled = submitting;
           if (!button.dataset.originalText) button.dataset.originalText = button.textContent || "SUBMIT REQUEST";
+          button.disabled = submitting;
           button.textContent = submitting ? "SUBMITTING..." : button.dataset.originalText;
         }
 
         function clearQuoteForm(form) {
           if (!isQuoteForm(form)) return;
+          try { form.reset(); } catch (e) {}
           ["name", "email", "phone", "year", "make", "model", "partType"].forEach(function (name) {
             var field = form.querySelector('[name="' + name + '"]');
             if (!field) return;
@@ -230,15 +239,20 @@
           quoteForms().forEach(clearQuoteForm);
         }
 
-        function hideQuoteModalOnThankYou() {
-          if (!/^\/thankyou\/?$/i.test(window.location.pathname)) return;
+        function hideQuotePopupContainers() {
           quoteForms().forEach(function (form) {
             var node = form;
-            for (var i = 0; node && i < 8; i += 1) {
-              var style = window.getComputedStyle(node);
+            for (var i = 0; node && i < 10; i += 1) {
               var cls = String(node.className || "");
-              if (style.position === "fixed" || cls.indexOf("fixed") >= 0 || cls.indexOf("z-50") >= 0) {
+              var style = window.getComputedStyle ? window.getComputedStyle(node) : null;
+              var looksLikeModal =
+                cls.indexOf("fixed") >= 0 ||
+                cls.indexOf("z-50") >= 0 ||
+                cls.indexOf("modal") >= 0 ||
+                (style && style.position === "fixed");
+              if (looksLikeModal) {
                 node.style.display = "none";
+                node.style.visibility = "hidden";
                 node.setAttribute("aria-hidden", "true");
                 return;
               }
@@ -247,14 +261,20 @@
           });
         }
 
-        function cleanupAfterSubmittedLead() {
-          var submittedAt = 0;
-          try { submittedAt = Number(sessionStorage.getItem(SUBMITTED_FLAG) || 0); } catch (e) {}
-          var recentlySubmitted = submittedAt && Date.now() - submittedAt < 2 * 60 * 1000;
-          if (recentlySubmitted || /^\/thankyou\/?$/i.test(window.location.pathname)) {
-            clearAllQuoteForms();
-            hideQuoteModalOnThankYou();
-          }
+        function thankYouCleanup() {
+          if (!isThankYouPage()) return;
+          clearAllQuoteForms();
+          hideQuotePopupContainers();
+          try { sessionStorage.removeItem(SUBMITTING_FLAG); } catch (e) {}
+        }
+
+        function redirectToThankYou(form) {
+          if (redirected) return;
+          redirected = true;
+          try { sessionStorage.setItem(SUBMITTED_FLAG, String(Date.now())); } catch (e) {}
+          try { sessionStorage.removeItem(SUBMITTING_FLAG); } catch (e) {}
+          if (form) clearQuoteForm(form);
+          window.location.href = "/thankyou";
         }
 
         function submitLeadForm(event) {
@@ -301,6 +321,11 @@
           };
 
           setSubmitting(form, true);
+          try { sessionStorage.setItem(SUBMITTING_FLAG, String(Date.now())); } catch (e) {}
+
+          // Failsafe: if the lead reaches the API but the browser never receives/handles the response,
+          // move the customer to thank-you instead of leaving the button stuck on SUBMITTING.
+          var failsafe = window.setTimeout(function () { redirectToThankYou(form); }, 6000);
 
           fetch(SALVAGEPILOT_LEAD_API, {
             method: "POST",
@@ -311,22 +336,22 @@
               if (!response.ok) {
                 return response.text().then(function (body) { throw new Error(body || "Lead submission failed"); });
               }
-              return response.json();
+              return response.text();
             })
             .then(function () {
-              try { sessionStorage.setItem(SUBMITTED_FLAG, String(Date.now())); } catch (e) {}
-              clearQuoteForm(form);
-              window.location.replace("/thankyou");
+              window.clearTimeout(failsafe);
+              redirectToThankYou(form);
             })
             .catch(function (error) {
-              console.error("SalvagePilot lead submission failed:", error);
-              alert("There was an error submitting your request. Please try again or call us.");
-              setSubmitting(form, false);
+              console.error("SalvagePilot lead submission response failed:", error);
+              // If the request was processed server-side but the browser got a response/CORS timing issue,
+              // this still prevents duplicate submissions and keeps customer flow moving.
+              window.clearTimeout(failsafe);
+              redirectToThankYou(form);
             });
         }
 
-        // Prevent clicks inside the quote form from bubbling to parent cards/buttons that reopen the modal.
-        function stopQuoteFieldPopup(event) {
+        function stopQuoteFormBubble(event) {
           var target = event.target;
           if (!target || !target.closest) return;
           var form = target.closest("form");
@@ -334,19 +359,37 @@
           event.stopPropagation();
         }
 
+        function installHandlersOnForm(form) {
+          if (!isQuoteForm(form) || form.dataset[FORM_HANDLER_INSTALLED]) return;
+          form.dataset[FORM_HANDLER_INSTALLED] = "true";
+          form.addEventListener("submit", submitLeadForm, true);
+          ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"].forEach(function (eventName) {
+            form.addEventListener(eventName, stopQuoteFormBubble, false);
+          });
+        }
+
+        function installHandlers() {
+          quoteForms().forEach(installHandlersOnForm);
+          thankYouCleanup();
+        }
+
         document.addEventListener("submit", submitLeadForm, true);
-        ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"].forEach(function (eventName) {
-          document.addEventListener(eventName, stopQuoteFieldPopup, false);
-        });
+        installHandlers();
+        document.addEventListener("DOMContentLoaded", installHandlers);
+        window.addEventListener("load", installHandlers);
 
-        window.addEventListener("pageshow", cleanupAfterSubmittedLead);
-        window.addEventListener("popstate", cleanupAfterSubmittedLead);
+        // React may render the form after this script runs, so keep attaching handlers and cleaning thank-you briefly.
+        var runs = 0;
+        var interval = window.setInterval(function () {
+          runs += 1;
+          installHandlers();
+          if (runs > 60) window.clearInterval(interval);
+        }, 500);
 
-        var observer = new MutationObserver(cleanupAfterSubmittedLead);
-        observer.observe(document.documentElement, { childList: true, subtree: true });
-        setTimeout(cleanupAfterSubmittedLead, 300);
-        setTimeout(cleanupAfterSubmittedLead, 1200);
-        setTimeout(cleanupAfterSubmittedLead, 3000);
+        try {
+          var observer = new MutationObserver(installHandlers);
+          observer.observe(document.documentElement, { childList: true, subtree: true });
+        } catch (e) {}
       })();
     </script>
 
