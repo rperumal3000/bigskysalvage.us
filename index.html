@@ -165,20 +165,20 @@
 
     <div id="root"></div>
 
-    <!-- SalvagePilot lead form integration: submits the quote form to SalvagePilot and prevents duplicate popup behavior. -->
+    <!-- SalvagePilot lead form integration: submits quote form, disables auto popup behavior, and clears stale form state. -->
     <script>
       (function () {
         var SALVAGEPILOT_LEAD_API = "https://api.salvagepilot.com/api/leads";
         var SITE_URL = "https://www.bigskysalvage.us";
         var FORM_NAME = "Main Contact";
         var FORM_TYPE = "Google Ads";
+        var SUBMITTED_FLAG = "sp_lead_submitted_at";
+
+        window.__SALVAGEPILOT_DISABLE_AUTO_QUOTE_POPUP = true;
 
         function getParam(name) {
-          try {
-            return new URLSearchParams(window.location.search).get(name) || "";
-          } catch (e) {
-            return "";
-          }
+          try { return new URLSearchParams(window.location.search).get(name) || ""; }
+          catch (e) { return ""; }
         }
 
         function getFormValue(form, name) {
@@ -199,18 +199,62 @@
           );
         }
 
-        function findQuoteFormFromEvent(event) {
-          var target = event.target;
-          if (!target || !target.closest) return null;
-          return target.closest('form');
+        function quoteForms() {
+          return Array.prototype.slice.call(document.querySelectorAll("form")).filter(isQuoteForm);
         }
 
         function setSubmitting(form, submitting) {
           var button = form.querySelector('button[type="submit"]');
           if (!button) return;
           button.disabled = submitting;
-          button.dataset.originalText = button.dataset.originalText || button.textContent;
+          if (!button.dataset.originalText) button.dataset.originalText = button.textContent || "SUBMIT REQUEST";
           button.textContent = submitting ? "SUBMITTING..." : button.dataset.originalText;
+        }
+
+        function clearQuoteForm(form) {
+          if (!isQuoteForm(form)) return;
+          ["name", "email", "phone", "year", "make", "model", "partType"].forEach(function (name) {
+            var field = form.querySelector('[name="' + name + '"]');
+            if (!field) return;
+            try {
+              field.value = "";
+              field.removeAttribute("value");
+              field.dispatchEvent(new Event("input", { bubbles: true }));
+              field.dispatchEvent(new Event("change", { bubbles: true }));
+            } catch (e) {}
+          });
+          setSubmitting(form, false);
+        }
+
+        function clearAllQuoteForms() {
+          quoteForms().forEach(clearQuoteForm);
+        }
+
+        function hideQuoteModalOnThankYou() {
+          if (!/^\/thankyou\/?$/i.test(window.location.pathname)) return;
+          quoteForms().forEach(function (form) {
+            var node = form;
+            for (var i = 0; node && i < 8; i += 1) {
+              var style = window.getComputedStyle(node);
+              var cls = String(node.className || "");
+              if (style.position === "fixed" || cls.indexOf("fixed") >= 0 || cls.indexOf("z-50") >= 0) {
+                node.style.display = "none";
+                node.setAttribute("aria-hidden", "true");
+                return;
+              }
+              node = node.parentElement;
+            }
+          });
+        }
+
+        function cleanupAfterSubmittedLead() {
+          var submittedAt = 0;
+          try { submittedAt = Number(sessionStorage.getItem(SUBMITTED_FLAG) || 0); } catch (e) {}
+          var recentlySubmitted = submittedAt && Date.now() - submittedAt < 2 * 60 * 1000;
+          if (recentlySubmitted || /^\/thankyou\/?$/i.test(window.location.pathname)) {
+            clearAllQuoteForms();
+            hideQuoteModalOnThankYou();
+          }
         }
 
         function submitLeadForm(event) {
@@ -253,12 +297,7 @@
             wbraid: getParam("wbraid"),
             fbclid: getParam("fbclid"),
             msclkid: getParam("msclkid"),
-            business_data: {
-              year: year,
-              make: make,
-              model: model,
-              part_type: partType
-            }
+            business_data: { year: year, make: make, model: model, part_type: partType }
           };
 
           setSubmitting(form, true);
@@ -270,14 +309,14 @@
           })
             .then(function (response) {
               if (!response.ok) {
-                return response.text().then(function (body) {
-                  throw new Error(body || "Lead submission failed");
-                });
+                return response.text().then(function (body) { throw new Error(body || "Lead submission failed"); });
               }
               return response.json();
             })
             .then(function () {
-              window.location.assign("/thankyou");
+              try { sessionStorage.setItem(SUBMITTED_FLAG, String(Date.now())); } catch (e) {}
+              clearQuoteForm(form);
+              window.location.replace("/thankyou");
             })
             .catch(function (error) {
               console.error("SalvagePilot lead submission failed:", error);
@@ -286,35 +325,28 @@
             });
         }
 
-        // Disable duplicate popup/modal behavior from the bundled site script.
-        // The quote form itself remains usable; events from fields/buttons are stopped
-        // before parent cards/modal open handlers can treat the click as a new open request.
+        // Prevent clicks inside the quote form from bubbling to parent cards/buttons that reopen the modal.
         function stopQuoteFieldPopup(event) {
           var target = event.target;
           if (!target || !target.closest) return;
-          var form = target.closest('form');
+          var form = target.closest("form");
           if (!isQuoteForm(form)) return;
-
-          // Do not block browser default behavior. Selects still open, inputs still type,
-          // and the submit button still submits. Only block parent popup handlers.
           event.stopPropagation();
-          if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-        }
-
-        function installPopupBlocker(target) {
-          if (!target || !target.addEventListener) return;
-          target.addEventListener("click", stopQuoteFieldPopup, true);
-          target.addEventListener("mousedown", stopQuoteFieldPopup, true);
-          target.addEventListener("mouseup", stopQuoteFieldPopup, true);
-          target.addEventListener("pointerdown", stopQuoteFieldPopup, true);
-          target.addEventListener("pointerup", stopQuoteFieldPopup, true);
-          target.addEventListener("touchstart", stopQuoteFieldPopup, true);
-          target.addEventListener("touchend", stopQuoteFieldPopup, true);
         }
 
         document.addEventListener("submit", submitLeadForm, true);
-        installPopupBlocker(window);
-        installPopupBlocker(document);
+        ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"].forEach(function (eventName) {
+          document.addEventListener(eventName, stopQuoteFieldPopup, false);
+        });
+
+        window.addEventListener("pageshow", cleanupAfterSubmittedLead);
+        window.addEventListener("popstate", cleanupAfterSubmittedLead);
+
+        var observer = new MutationObserver(cleanupAfterSubmittedLead);
+        observer.observe(document.documentElement, { childList: true, subtree: true });
+        setTimeout(cleanupAfterSubmittedLead, 300);
+        setTimeout(cleanupAfterSubmittedLead, 1200);
+        setTimeout(cleanupAfterSubmittedLead, 3000);
       })();
     </script>
 
