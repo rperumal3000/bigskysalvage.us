@@ -165,7 +165,7 @@
 
     <div id="root"></div>
 
-    <!-- SalvagePilot lead form integration: submits quote form to SalvagePilot, redirects safely, and suppresses duplicate popup behavior. -->
+    <!-- SalvagePilot lead form integration: submits quote form to SalvagePilot, redirects safely, and routes quote buttons to the inline form without opening popups. -->
     <script>
       (function () {
         var SALVAGEPILOT_LEAD_API = "https://api.salvagepilot.com/api/leads";
@@ -359,6 +359,83 @@
           event.stopPropagation();
         }
 
+        function visibleEnough(el) {
+          if (!el) return false;
+          var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
+          if (style && (style.display === "none" || style.visibility === "hidden" || style.opacity === "0")) return false;
+          var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+          return !rect || (rect.width > 0 && rect.height > 0);
+        }
+
+        function formIsInsidePopup(form) {
+          var node = form;
+          for (var i = 0; node && i < 10; i += 1) {
+            var cls = String(node.className || "").toLowerCase();
+            var role = String(node.getAttribute && node.getAttribute("role") || "").toLowerCase();
+            var style = window.getComputedStyle ? window.getComputedStyle(node) : null;
+            if (role === "dialog" || cls.indexOf("modal") >= 0 || cls.indexOf("popup") >= 0 || cls.indexOf("z-50") >= 0 || (style && style.position === "fixed")) {
+              return true;
+            }
+            node = node.parentElement;
+          }
+          return false;
+        }
+
+        function findInlineQuoteForm() {
+          var forms = quoteForms();
+          for (var i = 0; i < forms.length; i += 1) {
+            if (visibleEnough(forms[i]) && !formIsInsidePopup(forms[i])) return forms[i];
+          }
+          for (var j = 0; j < forms.length; j += 1) {
+            if (visibleEnough(forms[j])) return forms[j];
+          }
+          return forms[0] || null;
+        }
+
+        function focusInlineQuoteForm() {
+          if (isThankYouPage()) return;
+          var form = findInlineQuoteForm();
+          if (!form) return;
+          hideQuotePopupContainers();
+          try { form.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { form.scrollIntoView(); }
+          window.setTimeout(function () {
+            var firstEmpty = form.querySelector('input:not([type="hidden"]):not([disabled]):not([readonly]):not([value]), select:not([disabled]), textarea:not([disabled])');
+            var firstField = firstEmpty || form.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
+            if (firstField && firstField.focus) {
+              try { firstField.focus({ preventScroll: true }); } catch (e) { firstField.focus(); }
+            }
+          }, 250);
+        }
+
+        function normalizeButtonText(text) {
+          return String(text || "").replace(/\s+/g, " ").trim().toLowerCase();
+        }
+
+        function isQuoteTriggerElement(target) {
+          if (!target || !target.closest) return false;
+          if (target.closest("form") && isQuoteForm(target.closest("form"))) return false;
+          var button = target.closest('button, a, [role="button"], input[type="button"], input[type="submit"]');
+          if (!button) return false;
+          var text = normalizeButtonText(button.innerText || button.textContent || button.value || button.getAttribute("aria-label") || "");
+          return text === "free quote" || text === "get a quote" || text === "contact us" || text.indexOf("free quote") >= 0 || text.indexOf("get a quote") >= 0 || text.indexOf("contact us") >= 0;
+        }
+
+        function handleQuoteTrigger(event) {
+          if (isThankYouPage()) return;
+          if (!isQuoteTriggerElement(event.target)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+          focusInlineQuoteForm();
+        }
+
+        function installQuoteTriggerBlocker(target) {
+          if (!target || !target.addEventListener) return;
+          ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"].forEach(function (eventName) {
+            target.addEventListener(eventName, handleQuoteTrigger, true);
+          });
+        }
+
         function installHandlersOnForm(form) {
           if (!isQuoteForm(form) || form.dataset[FORM_HANDLER_INSTALLED]) return;
           form.dataset[FORM_HANDLER_INSTALLED] = "true";
@@ -374,6 +451,8 @@
         }
 
         document.addEventListener("submit", submitLeadForm, true);
+        installQuoteTriggerBlocker(window);
+        installQuoteTriggerBlocker(document);
         installHandlers();
         document.addEventListener("DOMContentLoaded", installHandlers);
         window.addEventListener("load", installHandlers);
