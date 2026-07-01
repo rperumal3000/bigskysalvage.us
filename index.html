@@ -165,142 +165,88 @@
 
     <div id="root"></div>
 
-    <!-- SalvagePilot inline-form behavior: disables quote popups and routes CTA buttons to the inline form. -->
+    <!-- SalvagePilot inline quote form behavior: no popup, clean thank-you return, focus Name field. -->
     <script>
       (function () {
-        function isQuoteForm(form) {
-          return !!(
-            form &&
-            form.querySelector('[name="name"]') &&
-            form.querySelector('[name="email"]') &&
-            form.querySelector('[name="phone"]') &&
-            form.querySelector('[name="year"]') &&
-            form.querySelector('[name="make"]') &&
-            form.querySelector('[name="model"]') &&
-            form.querySelector('[name="partType"]')
-          );
-        }
-
-        function isVisible(el) {
-          if (!el) return false;
-          var style = window.getComputedStyle(el);
-          if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
-          var rect = el.getBoundingClientRect();
-          return rect.width > 0 && rect.height > 0;
-        }
-
-        function looksLikePopup(el) {
-          var node = el;
-          while (node && node !== document.body) {
-            var style = window.getComputedStyle(node);
-            var role = (node.getAttribute && (node.getAttribute('role') || '')).toLowerCase();
-            var cls = (node.className || '').toString().toLowerCase();
-            if (role === 'dialog' || role === 'modal') return true;
-            if (/modal|popup|dialog|overlay/.test(cls)) return true;
-            if ((style.position === 'fixed' || style.position === 'absolute') && Number(style.zIndex || 0) >= 10) return true;
-            node = node.parentElement;
-          }
-          return false;
-        }
-
-        function getInlineQuoteForm() {
-          var forms = Array.prototype.slice.call(document.querySelectorAll('form')).filter(isQuoteForm).filter(isVisible);
-          var inlineForms = forms.filter(function (form) { return !looksLikePopup(form); });
-          return inlineForms[0] || forms[0] || null;
-        }
-
-        function resetQuoteFormDom() {
-          var form = getInlineQuoteForm();
-          if (!form) return;
-          try { form.reset(); } catch (e) {}
-          form.querySelectorAll('input, select, textarea').forEach(function (field) {
-            if (field.type === 'checkbox' || field.type === 'radio') field.checked = false;
-            else field.value = '';
-            field.dispatchEvent(new Event('input', { bubbles: true }));
-            field.dispatchEvent(new Event('change', { bubbles: true }));
-          });
-          form.querySelectorAll('button[type="submit"]').forEach(function (button) {
-            button.disabled = false;
-            button.textContent = button.dataset.originalText || 'Submit Request';
-          });
-        }
-
         function clearQuoteStorage() {
           try {
-            Object.keys(localStorage).forEach(function (key) {
-              if (/quote|form|lead|autoPart|part|vehicle|request/i.test(key)) localStorage.removeItem(key);
-            });
-            Object.keys(sessionStorage).forEach(function (key) {
-              if (/quote|form|lead|autoPart|part|vehicle|request/i.test(key)) sessionStorage.removeItem(key);
-            });
+            var keys = [];
+            for (var i = 0; i < localStorage.length; i++) {
+              var key = localStorage.key(i);
+              if (key && /quote|lead|form|request|autoPart/i.test(key)) keys.push(key);
+            }
+            keys.forEach(function (key) { localStorage.removeItem(key); });
+            sessionStorage.clear();
           } catch (e) {}
         }
 
-        function findNameField(form) {
-          if (!form) return null;
-          var selectors = [
-            'input[name="name"]',
-            'input[name="fullName"]',
-            'input[name="firstName"]',
-            'input[name*="name" i]',
-            'input[placeholder*="name" i]',
-            'input[aria-label*="name" i]'
-          ];
-          for (var i = 0; i < selectors.length; i++) {
-            var field = form.querySelector(selectors[i]);
-            if (field && isVisible(field) && !field.disabled && field.type !== 'hidden') return field;
-          }
-          var inputs = Array.prototype.slice.call(form.querySelectorAll('input, textarea')).filter(function (field) {
-            var type = (field.type || '').toLowerCase();
-            return isVisible(field) && !field.disabled && type !== 'hidden' && type !== 'submit' && type !== 'button' && type !== 'checkbox' && type !== 'radio';
-          });
-          return inputs[0] || null;
-        }
-
-        function focusInlineQuoteForm() {
-          var form = getInlineQuoteForm();
-          if (!form) return false;
-
-          function doFocus() {
-            var currentForm = getInlineQuoteForm() || form;
-            var firstName = findNameField(currentForm);
-            currentForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            if (firstName) {
-              try { firstName.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
-              try { firstName.focus({ preventScroll: true }); } catch (e) { firstName.focus({preventScroll:true}); }
-              try { firstName.click(); } catch (e) {}
+        function findQuoteForm() {
+          var forms = Array.prototype.slice.call(document.querySelectorAll('form'));
+          for (var i = 0; i < forms.length; i++) {
+            var form = forms[i];
+            if (
+              form.querySelector('[name="name"]') &&
+              form.querySelector('[name="email"]') &&
+              form.querySelector('[name="phone"]') &&
+              form.querySelector('[name="year"]') &&
+              form.querySelector('[name="make"]') &&
+              form.querySelector('[name="model"]') &&
+              form.querySelector('[name="partType"]')
+            ) {
+              return form;
             }
           }
-
-          doFocus();
-          setTimeout(doFocus, 150);
-          setTimeout(doFocus, 450);
-          setTimeout(doFocus, 900);
-          return true;
+          return null;
         }
 
-        function isQuoteCta(target) {
-          if (!target || !target.closest) return false;
-          var el = target.closest('button, a');
-          if (!el) return false;
-          var href = (el.getAttribute('href') || '').toLowerCase();
-          if (href.indexOf('tel:') === 0 || href.indexOf('mailto:') === 0) return false;
-          var text = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-          return text === 'free quote' || text === 'get a quote' || text === 'get quote' || text === 'get free quote' || text === 'contact us';
+        function resetQuoteFormDom() {
+          var form = findQuoteForm();
+          if (!form) return;
+          Array.prototype.slice.call(form.elements).forEach(function (el) {
+            if (!el || !el.name) return;
+            if (el.tagName === 'SELECT') el.selectedIndex = 0;
+            else if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
+            else if (el.type !== 'submit' && el.type !== 'button') el.value = '';
+            el.disabled = false;
+          });
+          var submit = form.querySelector('button[type="submit"], input[type="submit"]');
+          if (submit) {
+            submit.disabled = false;
+            if (submit.tagName === 'BUTTON') submit.textContent = 'SUBMIT REQUEST';
+            else submit.value = 'SUBMIT REQUEST';
+          }
         }
 
-        document.addEventListener('click', function (event) {
-          if (!isQuoteCta(event.target)) return;
-          if (!focusInlineQuoteForm()) return;
-          event.preventDefault();
-          event.stopPropagation();
-          if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-        }, true);
+        window.__bigSkyFocusInlineForm = function () {
+          var attempts = 0;
+          function run() {
+            attempts += 1;
+            var form = findQuoteForm();
+            if (!form) {
+              if (attempts < 20) setTimeout(run, 100);
+              return;
+            }
+            form.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+            setTimeout(function () {
+              var nameField = form.querySelector('[name="name"]');
+              if (nameField) {
+                try { nameField.focus({ preventScroll: true }); }
+                catch (e) { nameField.focus(); }
+              }
+            }, 80);
+          }
+          run();
+        };
+
+        if (window.location.pathname.indexOf('/thankyou') === 0) {
+          clearQuoteStorage();
+        }
 
         window.addEventListener('pageshow', function () {
           if (window.location.pathname === '/' || window.location.pathname === '') {
             clearQuoteStorage();
-            resetQuoteFormDom();
+            setTimeout(resetQuoteFormDom, 250);
+            setTimeout(resetQuoteFormDom, 1000);
           }
         });
       })();
