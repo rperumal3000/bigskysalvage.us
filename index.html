@@ -212,11 +212,15 @@
         }
 
         function setSubmitting(form, submitting) {
-          var button = form.querySelector('button[type="submit"]');
-          if (!button) return;
-          if (!button.dataset.originalText) button.dataset.originalText = button.textContent || "SUBMIT REQUEST";
-          button.disabled = submitting;
-          button.textContent = submitting ? "SUBMITTING..." : button.dataset.originalText;
+          var buttons = Array.prototype.slice.call(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
+          buttons.forEach(function (button) {
+            if (!button.dataset.originalText) button.dataset.originalText = button.tagName === "INPUT" ? (button.value || "SUBMIT REQUEST") : (button.textContent || "SUBMIT REQUEST");
+            try { button.disabled = submitting; } catch (e) {}
+            try { button.setAttribute("aria-disabled", submitting ? "true" : "false"); } catch (e) {}
+            try { button.style.pointerEvents = submitting ? "none" : ""; } catch (e) {}
+            if (button.tagName === "INPUT") button.value = submitting ? "SUBMITTING..." : button.dataset.originalText;
+            else button.textContent = submitting ? "SUBMITTING..." : button.dataset.originalText;
+          });
         }
 
         function clearQuoteForm(form) {
@@ -373,6 +377,30 @@
           thankYouCleanup();
         }
 
+        function markSubmittingOnButtonEvent(event) {
+          var target = event.target;
+          if (!target || !target.closest) return;
+          var button = target.closest('button[type="submit"], input[type="submit"]');
+          if (!button) return;
+          var form = button.closest("form");
+          if (!isQuoteForm(form)) return;
+
+          var name = getFormValue(form, "name");
+          var email = getFormValue(form, "email");
+          var phone = getFormValue(form, "phone");
+          var year = getFormValue(form, "year");
+          var make = getFormValue(form, "make");
+          var model = getFormValue(form, "model");
+          var partType = getFormValue(form, "partType");
+          if (!name || !email || !phone || !year || !make || !model || !partType) return;
+
+          setSubmitting(form, true);
+          try { sessionStorage.setItem(SUBMITTING_FLAG, String(Date.now())); } catch (e) {}
+        }
+
+        document.addEventListener("pointerdown", markSubmittingOnButtonEvent, true);
+        document.addEventListener("mousedown", markSubmittingOnButtonEvent, true);
+        document.addEventListener("click", markSubmittingOnButtonEvent, true);
         document.addEventListener("submit", submitLeadForm, true);
         installHandlers();
         document.addEventListener("DOMContentLoaded", installHandlers);
@@ -442,6 +470,9 @@
           if (!form) return;
           Array.prototype.slice.call(form.querySelectorAll('button[type="submit"], input[type="submit"]')).forEach(function (btn) {
             try { btn.disabled = false; } catch (e) {}
+            try { btn.removeAttribute("disabled"); } catch (e) {}
+            try { btn.setAttribute("aria-disabled", "false"); } catch (e) {}
+            try { btn.style.pointerEvents = ""; } catch (e) {}
             if (btn.tagName === "INPUT") {
               try { btn.value = btn.dataset.originalText || "SUBMIT REQUEST"; } catch (e) {}
             } else {
@@ -544,11 +575,38 @@
           event.stopPropagation();
         }
 
+        function wasRecentlySubmitted() {
+          try {
+            var v = sessionStorage.getItem("sp_lead_submitted_at") || localStorage.getItem("sp_lead_submitted_at");
+            return !!v;
+          } catch (e) { return false; }
+        }
+
+        function clearSubmittedFlags() {
+          try { sessionStorage.removeItem("sp_lead_submitted_at"); } catch (e) {}
+          try { sessionStorage.removeItem("sp_lead_submit_in_progress"); } catch (e) {}
+          try { localStorage.removeItem("sp_lead_submitted_at"); } catch (e) {}
+          try { localStorage.removeItem("sp_lead_submit_in_progress"); } catch (e) {}
+        }
+
+        function forceClearAllQuoteForms() {
+          clearQuoteStorage();
+          quoteForms().forEach(clearQuoteForm);
+          window.setTimeout(function () { quoteForms().forEach(clearQuoteForm); }, 100);
+          window.setTimeout(function () { quoteForms().forEach(clearQuoteForm); }, 500);
+          window.setTimeout(function () { quoteForms().forEach(clearQuoteForm); }, 1200);
+        }
+
         function cleanup() {
           if (isThankYouPage()) {
-            clearQuoteStorage();
-            quoteForms().forEach(clearQuoteForm);
+            forceClearAllQuoteForms();
             hidePopupContainers();
+            return;
+          }
+
+          if (wasRecentlySubmitted()) {
+            forceClearAllQuoteForms();
+            clearSubmittedFlags();
           } else {
             quoteForms().forEach(resetSubmitButtons);
           }
@@ -563,6 +621,8 @@
 
         document.addEventListener("DOMContentLoaded", cleanup);
         window.addEventListener("load", cleanup);
+        window.addEventListener("pageshow", cleanup);
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) cleanup(); });
         cleanup();
         var n = 0;
         var timer = window.setInterval(function () {
