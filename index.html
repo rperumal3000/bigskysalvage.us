@@ -165,35 +165,9 @@
 
     <div id="root"></div>
 
-    <!-- SalvagePilot lead form integration: submits quote form to SalvagePilot, redirects safely, and suppresses duplicate popup behavior. -->
+    <!-- SalvagePilot inline-form behavior: disables quote popups and routes CTA buttons to the inline form. -->
     <script>
       (function () {
-        var SALVAGEPILOT_LEAD_API = "https://api.salvagepilot.com/api/leads";
-        var SITE_URL = "https://www.bigskysalvage.us";
-        var FORM_NAME = "Main Contact";
-        var FORM_TYPE = "Google Ads";
-        var SUBMITTED_FLAG = "sp_lead_submitted_at";
-        var SUBMITTING_FLAG = "sp_lead_submit_in_progress";
-        var FORM_HANDLER_INSTALLED = "spLeadHandlerInstalled";
-        var redirected = false;
-
-        // Tell bundled/site scripts not to auto-open the quote popup when this override is present.
-        window.__SALVAGEPILOT_DISABLE_AUTO_QUOTE_POPUP = true;
-
-        function isThankYouPage() {
-          return /^\/thankyou\/?$/i.test(window.location.pathname);
-        }
-
-        function getParam(name) {
-          try { return new URLSearchParams(window.location.search).get(name) || ""; }
-          catch (e) { return ""; }
-        }
-
-        function getFormValue(form, name) {
-          var field = form.querySelector('[name="' + name + '"]');
-          return field && typeof field.value === "string" ? field.value.trim() : "";
-        }
-
         function isQuoteForm(form) {
           return !!(
             form &&
@@ -207,431 +181,75 @@
           );
         }
 
-        function quoteForms() {
-          return Array.prototype.slice.call(document.querySelectorAll("form")).filter(isQuoteForm);
+        function getInlineQuoteForm() {
+          var forms = Array.prototype.slice.call(document.querySelectorAll('form'));
+          return forms.find(isQuoteForm) || null;
         }
 
-        function setSubmitting(form, submitting) {
-          var buttons = Array.prototype.slice.call(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
-          buttons.forEach(function (button) {
-            if (!button.dataset.originalText) button.dataset.originalText = button.tagName === "INPUT" ? (button.value || "SUBMIT REQUEST") : (button.textContent || "SUBMIT REQUEST");
-            try { button.disabled = submitting; } catch (e) {}
-            try { button.setAttribute("aria-disabled", submitting ? "true" : "false"); } catch (e) {}
-            try { button.style.pointerEvents = submitting ? "none" : ""; } catch (e) {}
-            if (button.tagName === "INPUT") button.value = submitting ? "SUBMITTING..." : button.dataset.originalText;
-            else button.textContent = submitting ? "SUBMITTING..." : button.dataset.originalText;
-          });
-        }
-
-        function clearQuoteForm(form) {
-          if (!isQuoteForm(form)) return;
-          try { form.reset(); } catch (e) {}
-          ["name", "email", "phone", "year", "make", "model", "partType"].forEach(function (name) {
-            var field = form.querySelector('[name="' + name + '"]');
-            if (!field) return;
-            try {
-              field.value = "";
-              field.removeAttribute("value");
-              field.dispatchEvent(new Event("input", { bubbles: true }));
-              field.dispatchEvent(new Event("change", { bubbles: true }));
-            } catch (e) {}
-          });
-          setSubmitting(form, false);
-        }
-
-        function clearAllQuoteForms() {
-          quoteForms().forEach(clearQuoteForm);
-        }
-
-        function hideQuotePopupContainers() {
-          quoteForms().forEach(function (form) {
-            var node = form;
-            for (var i = 0; node && i < 10; i += 1) {
-              var cls = String(node.className || "");
-              var style = window.getComputedStyle ? window.getComputedStyle(node) : null;
-              var looksLikeModal =
-                cls.indexOf("fixed") >= 0 ||
-                cls.indexOf("z-50") >= 0 ||
-                cls.indexOf("modal") >= 0 ||
-                (style && style.position === "fixed");
-              if (looksLikeModal) {
-                node.style.display = "none";
-                node.style.visibility = "hidden";
-                node.setAttribute("aria-hidden", "true");
-                return;
-              }
-              node = node.parentElement;
-            }
-          });
-        }
-
-        function thankYouCleanup() {
-          if (!isThankYouPage()) return;
-          clearAllQuoteForms();
-          hideQuotePopupContainers();
-          try { sessionStorage.removeItem(SUBMITTING_FLAG); } catch (e) {}
-        }
-
-        function redirectToThankYou(form) {
-          if (redirected) return;
-          redirected = true;
-          try { sessionStorage.setItem(SUBMITTED_FLAG, String(Date.now())); } catch (e) {}
-          try { sessionStorage.removeItem(SUBMITTING_FLAG); } catch (e) {}
-          if (form) clearQuoteForm(form);
-          window.location.href = "/thankyou";
-        }
-
-        function submitLeadForm(event) {
-          var form = event.target;
-          if (!isQuoteForm(form)) return;
-
-          event.preventDefault();
-          event.stopPropagation();
-          if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-
-          var name = getFormValue(form, "name");
-          var email = getFormValue(form, "email");
-          var phone = getFormValue(form, "phone");
-          var year = getFormValue(form, "year");
-          var make = getFormValue(form, "make");
-          var model = getFormValue(form, "model");
-          var partType = getFormValue(form, "partType");
-
-          if (!name || !email || !phone || !year || !make || !model || !partType) {
-            alert("Please fill in all required fields.");
-            return;
-          }
-
-          var payload = {
-            site_url: SITE_URL,
-            form_name: FORM_NAME,
-            form_type: FORM_TYPE,
-            contact_name: name,
-            contact_email: email,
-            contact_phone: phone,
-            message: "Need " + year + " " + make + " " + model + " " + partType,
-            source: "Website",
-            utm_source: getParam("utm_source"),
-            utm_medium: getParam("utm_medium"),
-            utm_campaign: getParam("utm_campaign"),
-            utm_term: getParam("utm_term"),
-            utm_content: getParam("utm_content"),
-            gclid: getParam("gclid"),
-            gbraid: getParam("gbraid"),
-            wbraid: getParam("wbraid"),
-            fbclid: getParam("fbclid"),
-            msclkid: getParam("msclkid"),
-            business_data: { year: year, make: make, model: model, part_type: partType }
-          };
-
-          setSubmitting(form, true);
-          try { sessionStorage.setItem(SUBMITTING_FLAG, String(Date.now())); } catch (e) {}
-
-          // Failsafe: if the lead reaches the API but the browser never receives/handles the response,
-          // move the customer to thank-you instead of leaving the button stuck on SUBMITTING.
-          var failsafe = window.setTimeout(function () { redirectToThankYou(form); }, 6000);
-
-          fetch(SALVAGEPILOT_LEAD_API, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          })
-            .then(function (response) {
-              if (!response.ok) {
-                return response.text().then(function (body) { throw new Error(body || "Lead submission failed"); });
-              }
-              return response.text();
-            })
-            .then(function () {
-              window.clearTimeout(failsafe);
-              redirectToThankYou(form);
-            })
-            .catch(function (error) {
-              console.error("SalvagePilot lead submission response failed:", error);
-              // If the request was processed server-side but the browser got a response/CORS timing issue,
-              // this still prevents duplicate submissions and keeps customer flow moving.
-              window.clearTimeout(failsafe);
-              redirectToThankYou(form);
-            });
-        }
-
-        function stopQuoteFormBubble(event) {
-          var target = event.target;
-          if (!target || !target.closest) return;
-          var form = target.closest("form");
-          if (!isQuoteForm(form)) return;
-          event.stopPropagation();
-        }
-
-        function installHandlersOnForm(form) {
-          if (!isQuoteForm(form) || form.dataset[FORM_HANDLER_INSTALLED]) return;
-          form.dataset[FORM_HANDLER_INSTALLED] = "true";
-          form.addEventListener("submit", submitLeadForm, true);
-          ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"].forEach(function (eventName) {
-            form.addEventListener(eventName, stopQuoteFormBubble, false);
-          });
-        }
-
-        function installHandlers() {
-          quoteForms().forEach(installHandlersOnForm);
-          thankYouCleanup();
-        }
-
-        function markSubmittingOnButtonEvent(event) {
-          var target = event.target;
-          if (!target || !target.closest) return;
-          var button = target.closest('button[type="submit"], input[type="submit"]');
-          if (!button) return;
-          var form = button.closest("form");
-          if (!isQuoteForm(form)) return;
-
-          var name = getFormValue(form, "name");
-          var email = getFormValue(form, "email");
-          var phone = getFormValue(form, "phone");
-          var year = getFormValue(form, "year");
-          var make = getFormValue(form, "make");
-          var model = getFormValue(form, "model");
-          var partType = getFormValue(form, "partType");
-          if (!name || !email || !phone || !year || !make || !model || !partType) return;
-
-          setSubmitting(form, true);
-          try { sessionStorage.setItem(SUBMITTING_FLAG, String(Date.now())); } catch (e) {}
-        }
-
-        document.addEventListener("pointerdown", markSubmittingOnButtonEvent, true);
-        document.addEventListener("mousedown", markSubmittingOnButtonEvent, true);
-        document.addEventListener("click", markSubmittingOnButtonEvent, true);
-        document.addEventListener("submit", submitLeadForm, true);
-        installHandlers();
-        document.addEventListener("DOMContentLoaded", installHandlers);
-        window.addEventListener("load", installHandlers);
-
-        // React may render the form after this script runs, so keep attaching handlers and cleaning thank-you briefly.
-        var runs = 0;
-        var interval = window.setInterval(function () {
-          runs += 1;
-          installHandlers();
-          if (runs > 60) window.clearInterval(interval);
-        }, 500);
-
-        try {
-          var observer = new MutationObserver(installHandlers);
-          observer.observe(document.documentElement, { childList: true, subtree: true });
-        } catch (e) {}
-      })();
-    </script>
-
-  
-    <!-- SalvagePilot cleanup/focus override: disables CTA popup behavior, focuses inline first-name field, and resets submitted forms. -->
-    <script>
-      (function () {
-        var QUOTE_FIELD_NAMES = ["name", "email", "phone", "year", "make", "model", "partType"];
-        var THANKYOU_PATH = /^\/thankyou\/?$/i;
-
-        function isThankYouPage() {
-          return THANKYOU_PATH.test(window.location.pathname || "");
-        }
-
-        function field(form, name) {
-          return form ? form.querySelector('[name="' + name + '"]') : null;
-        }
-
-        function isQuoteForm(form) {
-          return !!(form && field(form, "name") && field(form, "email") && field(form, "phone") && field(form, "year") && field(form, "make") && field(form, "model") && field(form, "partType"));
-        }
-
-        function quoteForms() {
-          return Array.prototype.slice.call(document.querySelectorAll("form")).filter(isQuoteForm);
-        }
-
-        function isVisible(el) {
-          if (!el) return false;
-          var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-          var st = window.getComputedStyle ? window.getComputedStyle(el) : null;
-          return !!(!st || (st.display !== "none" && st.visibility !== "hidden" && st.opacity !== "0")) && (!r || (r.width > 0 && r.height > 0));
-        }
-
-        function nativeSetValue(el, value) {
-          if (!el) return;
-          var proto = el.tagName === "SELECT" ? window.HTMLSelectElement.prototype : el.tagName === "TEXTAREA" ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
-          var desc = Object.getOwnPropertyDescriptor(proto, "value");
-          try {
-            if (desc && desc.set) desc.set.call(el, value);
-            else el.value = value;
-          } catch (e) {
-            try { el.value = value; } catch (_) {}
-          }
-          try { el.removeAttribute("value"); } catch (e) {}
-          try { el.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
-          try { el.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {}
-        }
-
-        function resetSubmitButtons(form) {
+        function resetQuoteFormDom() {
+          var form = getInlineQuoteForm();
           if (!form) return;
-          Array.prototype.slice.call(form.querySelectorAll('button[type="submit"], input[type="submit"]')).forEach(function (btn) {
-            try { btn.disabled = false; } catch (e) {}
-            try { btn.removeAttribute("disabled"); } catch (e) {}
-            try { btn.setAttribute("aria-disabled", "false"); } catch (e) {}
-            try { btn.style.pointerEvents = ""; } catch (e) {}
-            if (btn.tagName === "INPUT") {
-              try { btn.value = btn.dataset.originalText || "SUBMIT REQUEST"; } catch (e) {}
-            } else {
-              try { btn.textContent = btn.dataset.originalText || "SUBMIT REQUEST"; } catch (e) {}
-            }
-          });
-        }
-
-        function clearQuoteForm(form) {
-          if (!isQuoteForm(form)) return;
           try { form.reset(); } catch (e) {}
-          QUOTE_FIELD_NAMES.forEach(function (name) { nativeSetValue(field(form, name), ""); });
-          resetSubmitButtons(form);
+          form.querySelectorAll('input, select, textarea').forEach(function (field) {
+            if (field.type === 'checkbox' || field.type === 'radio') field.checked = false;
+            else field.value = '';
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+            button.disabled = false;
+            button.textContent = button.dataset.originalText || 'Submit Request';
+          });
         }
 
         function clearQuoteStorage() {
-          [window.sessionStorage, window.localStorage].forEach(function (store) {
-            if (!store) return;
-            try {
-              Object.keys(store).forEach(function (key) {
-                var k = String(key).toLowerCase();
-                if (k.indexOf("quote") >= 0 || k.indexOf("lead") >= 0 || k.indexOf("form") >= 0 || k.indexOf("bigsky") >= 0 || k.indexOf("salvage") >= 0) {
-                  store.removeItem(key);
-                }
-              });
-            } catch (e) {}
-          });
+          try {
+            Object.keys(localStorage).forEach(function (key) {
+              if (/quote|form|lead|autoPart|part|vehicle|request/i.test(key)) localStorage.removeItem(key);
+            });
+            Object.keys(sessionStorage).forEach(function (key) {
+              if (/quote|form|lead|autoPart|part|vehicle|request/i.test(key)) sessionStorage.removeItem(key);
+            });
+          } catch (e) {}
         }
 
-        function hidePopupContainers() {
-          quoteForms().forEach(function (form) {
-            var node = form;
-            for (var i = 0; node && i < 12; i += 1) {
-              var cls = String(node.className || "").toLowerCase();
-              var st = window.getComputedStyle ? window.getComputedStyle(node) : null;
-              var modal = cls.indexOf("modal") >= 0 || cls.indexOf("popup") >= 0 || cls.indexOf("fixed") >= 0 || cls.indexOf("z-50") >= 0 || (st && st.position === "fixed");
-              if (modal) {
-                try { node.style.display = "none"; node.style.visibility = "hidden"; node.setAttribute("aria-hidden", "true"); } catch (e) {}
-                break;
-              }
-              node = node.parentElement;
-            }
-          });
-        }
-
-        function visibleInlineQuoteForm() {
-          var forms = quoteForms();
-          for (var i = 0; i < forms.length; i += 1) {
-            var form = forms[i];
-            var node = form;
-            var insideFixed = false;
-            for (var j = 0; node && j < 10; j += 1) {
-              var st = window.getComputedStyle ? window.getComputedStyle(node) : null;
-              if (st && st.position === "fixed") insideFixed = true;
-              node = node.parentElement;
-            }
-            if (!insideFixed && isVisible(form)) return form;
-          }
-          return forms.filter(isVisible)[0] || forms[0] || null;
-        }
-
-        function focusInlineForm() {
-          var form = visibleInlineQuoteForm();
-          if (!form) return;
-          try { form.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { try { form.scrollIntoView(); } catch (_) {} }
-          window.setTimeout(function () {
-            var firstName = field(form, "name");
-            if (firstName) {
-              try { firstName.focus({ preventScroll: true }); } catch (e) { try { firstName.focus(); } catch (_) {} }
-              try { firstName.select && firstName.select(); } catch (e) {}
-            }
+        function focusInlineQuoteForm() {
+          var form = getInlineQuoteForm();
+          if (!form) return false;
+          form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(function () {
+            var firstName = form.querySelector('[name="name"]');
+            if (firstName) firstName.focus({ preventScroll: true });
           }, 350);
+          return true;
         }
 
-        function isQuoteCta(el) {
-          if (!el || !el.closest) return false;
-          if (el.closest("form")) return false;
-          var clickable = el.closest('a, button, [role="button"]');
-          if (!clickable) return false;
-          var text = String(clickable.textContent || clickable.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().toLowerCase();
-          if (!text) return false;
-          return text === "free quote" || text === "contact us" || text === "get a quote" || text.indexOf("free quote") >= 0 || text.indexOf("contact us") >= 0 || text.indexOf("get a quote") >= 0;
+        function isQuoteCta(target) {
+          if (!target || !target.closest) return false;
+          var el = target.closest('button, a');
+          if (!el) return false;
+          var href = (el.getAttribute('href') || '').toLowerCase();
+          if (href.indexOf('tel:') === 0 || href.indexOf('mailto:') === 0) return false;
+          var text = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+          return text === 'free quote' || text === 'get a quote' || text === 'get quote' || text === 'get free quote' || text === 'contact us';
         }
 
-        function interceptCta(event) {
-          if (isThankYouPage()) return;
+        document.addEventListener('click', function (event) {
           if (!isQuoteCta(event.target)) return;
+          if (!focusInlineQuoteForm()) return;
           event.preventDefault();
           event.stopPropagation();
           if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-          hidePopupContainers();
-          focusInlineForm();
-        }
+        }, true);
 
-        function interceptFormField(event) {
-          var target = event.target;
-          if (!target || !target.closest) return;
-          var form = target.closest("form");
-          if (!isQuoteForm(form)) return;
-          event.stopPropagation();
-        }
-
-        function wasRecentlySubmitted() {
-          try {
-            var v = sessionStorage.getItem("sp_lead_submitted_at") || localStorage.getItem("sp_lead_submitted_at");
-            return !!v;
-          } catch (e) { return false; }
-        }
-
-        function clearSubmittedFlags() {
-          try { sessionStorage.removeItem("sp_lead_submitted_at"); } catch (e) {}
-          try { sessionStorage.removeItem("sp_lead_submit_in_progress"); } catch (e) {}
-          try { localStorage.removeItem("sp_lead_submitted_at"); } catch (e) {}
-          try { localStorage.removeItem("sp_lead_submit_in_progress"); } catch (e) {}
-        }
-
-        function forceClearAllQuoteForms() {
-          clearQuoteStorage();
-          quoteForms().forEach(clearQuoteForm);
-          window.setTimeout(function () { quoteForms().forEach(clearQuoteForm); }, 100);
-          window.setTimeout(function () { quoteForms().forEach(clearQuoteForm); }, 500);
-          window.setTimeout(function () { quoteForms().forEach(clearQuoteForm); }, 1200);
-        }
-
-        function cleanup() {
-          if (isThankYouPage()) {
-            forceClearAllQuoteForms();
-            hidePopupContainers();
-            return;
+        window.addEventListener('pageshow', function () {
+          if (window.location.pathname === '/' || window.location.pathname === '') {
+            clearQuoteStorage();
+            resetQuoteFormDom();
           }
-
-          if (wasRecentlySubmitted()) {
-            forceClearAllQuoteForms();
-            clearSubmittedFlags();
-          } else {
-            quoteForms().forEach(resetSubmitButtons);
-          }
-        }
-
-        ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"].forEach(function (name) {
-          window.addEventListener(name, interceptCta, true);
-          document.addEventListener(name, interceptCta, true);
-          window.addEventListener(name, interceptFormField, true);
-          document.addEventListener(name, interceptFormField, true);
         });
-
-        document.addEventListener("DOMContentLoaded", cleanup);
-        window.addEventListener("load", cleanup);
-        window.addEventListener("pageshow", cleanup);
-        document.addEventListener("visibilitychange", function () { if (!document.hidden) cleanup(); });
-        cleanup();
-        var n = 0;
-        var timer = window.setInterval(function () {
-          n += 1;
-          cleanup();
-          if (n > 120) window.clearInterval(timer);
-        }, 500);
       })();
     </script>
 
-</body>
+  </body>
 </html>
