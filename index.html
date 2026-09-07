@@ -218,7 +218,7 @@
             })
             .then(function (config) {
               formBranding = config;
-              applyFormBranding();
+              refreshConfiguredUi();
             })
             .catch(function (error) {
               console.error("SalvagePilot form branding failed:", error);
@@ -519,12 +519,8 @@
           applyFormBranding();
           closeDuplicateQuotePopup();
         }
-        var refreshRuns = 0;
-        var refreshTimer = setInterval(function () {
-          refreshConfiguredUi();
-          refreshRuns += 1;
-          if (refreshRuns >= 12) clearInterval(refreshTimer);
-        }, 1000);
+        setTimeout(refreshConfiguredUi, 500);
+        setTimeout(refreshConfiguredUi, 5500);
         document.addEventListener("click", function () { setTimeout(refreshConfiguredUi, 250); }, false);
         window.addEventListener("popstate", function () { setTimeout(refreshConfiguredUi, 250); });
       })();
