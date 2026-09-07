@@ -436,6 +436,8 @@
 
         function normalizePublicContact() {
           if (!formBranding) return;
+          var siteNav = document.querySelector("#root nav");
+          if (siteNav && siteNav.parentElement) siteNav.parentElement.classList.add("pilotcore-site-header");
           document.querySelectorAll('img').forEach(function (img) {
             if (/logo/i.test(img.getAttribute("alt") || "") || /logo-dark|logo\.webp/i.test(img.getAttribute("src") || "")) {
               if (img.getAttribute("src") !== formBranding.logo_url) img.setAttribute("src", formBranding.logo_url);
