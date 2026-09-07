@@ -177,8 +177,10 @@
               heading.insertAdjacentElement("afterend", phone);
             }
             if (phone) {
-              phone.textContent = formBranding.quote_phone || "+1 (321) 465-7213";
-              phone.href = phoneHref(phone.textContent);
+              var desiredPhone = formBranding.quote_phone || "+1 (321) 465-7213";
+              var desiredHref = phoneHref(desiredPhone);
+              if (phone.textContent.trim() !== desiredPhone) phone.textContent = desiredPhone;
+              if (phone.getAttribute("href") !== desiredHref) phone.setAttribute("href", desiredHref);
             }
           });
 
