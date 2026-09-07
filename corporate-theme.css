@@ -1,5 +1,5 @@
 /* Shared visual tokens from the canonical bigskysalvage.com UI framework. */
-:root{--bss-primary:#243b8f;--bss-primary-dark:#1f3277;--bss-text:#111111;--bss-text-soft:#4b5563;--bss-bg:#f8f9fa;--bss-bg-soft:#f3f6ff;--bss-border:#e7e9f2;--bss-white:#fff;--bss-max:1240px;--bss-radius:14px;--bss-radius-button:6px;--bss-shadow:0 8px 24px rgba(0,0,0,.07);--bss-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+:root{--bss-primary:#243b8f;--bss-primary-dark:#1f3277;--bss-text:#111111;--bss-text-soft:#4b5563;--bss-bg:#fff;--bss-bg-soft:#f3f6ff;--bss-border:#e7e9f2;--bss-white:#fff;--bss-max:1240px;--bss-radius:14px;--bss-radius-button:6px;--bss-shadow:0 8px 24px rgba(0,0,0,.07);--bss-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
 body{font-family:var(--bss-font)!important;font-size:16px!important;line-height:1.6!important;letter-spacing:-.01em!important;color:var(--bss-text)!important;background:var(--bss-bg)!important;-webkit-font-smoothing:antialiased}
 #root>div>header,#root nav{font-family:var(--bss-font)}
@@ -18,8 +18,22 @@ body{font-family:var(--bss-font)!important;font-size:16px!important;line-height:
 @media(max-width:680px){#root>div>header{min-height:72px}#root h1{font-size:36px}#root h2{font-size:28px}}
 
 /* Legacy DOM adapter and scroll-performance safeguards. */
-#root .pilotcore-site-header,#root .pilotcore-site-header>*,#root nav{background:var(--bss-primary)!important;color:#fff!important}
+#root .pilotcore-site-header,#root nav{background:var(--bss-primary)!important;color:#fff!important}
 #root .pilotcore-site-header{min-height:102px!important;border-bottom:1px solid rgba(255,255,255,.15)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #root .pilotcore-site-header a,#root .pilotcore-site-header button,#root nav a,#root nav button{color:#fff!important}
 #root [class*="animate-"]{animation:none!important}
 #root main>section{content-visibility:auto;contain-intrinsic-size:800px}
+
+/* Mobile-first yard contact header. Content remains white; only navigation and footer use corporate blue. */
+body,#root,#root>div{background:#fff!important}
+[data-yard-header-phones]{display:flex;align-items:center;gap:16px;margin-left:auto;padding:4px 8px}
+[data-yard-header-phones] a{display:flex!important;flex-direction:column;align-items:center;text-decoration:none!important;line-height:1.05!important;white-space:nowrap}
+[data-yard-header-phones] small{font-size:10px!important;line-height:1.15!important;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.78)!important}
+[data-yard-header-phones] strong{font-size:15px!important;line-height:1.25!important;color:#fff!important}
+@media(max-width:680px){
+  #root nav.pilotcore-site-header{min-height:72px!important;padding:6px 10px!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important}
+  #root nav.pilotcore-site-header img{max-width:140px!important;max-height:44px!important;width:auto!important;height:auto!important}
+  [data-yard-header-phones]{order:20;width:100%;justify-content:center;gap:24px;margin:0;padding:4px 0 6px}
+  [data-yard-header-phones] strong{font-size:14px!important}
+  #root footer,#root [role="contentinfo"]{padding-top:32px!important;margin-top:36px!important}
+}
