@@ -94,3 +94,26 @@ footer [data-yard-logo]{height:152px;width:auto;max-width:360px;object-fit:conta
   .footer-parts-row{padding-bottom:100px}
   .footer-parts-row>div{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
 }
+
+
+/* Configurable yard accent and partner trust presentation */
+.header-trust{max-width:none;background:var(--orange);padding:10px 20px 12px;color:#fff}
+.header-trust span:first-child,.header-trust a{color:#fff}
+[data-form-description] strong{display:inline;color:var(--orange);font-weight:900;letter-spacing:.01em}
+.quote-step>small{display:block;margin-top:14px;padding:12px 14px;border-left:4px solid var(--orange);background:color-mix(in srgb,var(--orange) 8%,#fff);color:var(--ink);font-weight:650}
+.footer-partners{max-width:1440px;margin:30px auto 0;padding:28px 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:30px;border-top:1px solid #ffffff36}
+.footer-partners h2{margin:0 0 14px;color:#fff;font-size:1rem}
+.partner-logos{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.partner-logo{display:flex;align-items:center;justify-content:center;min-width:84px;height:44px;padding:8px 12px;background:#fff;border-radius:8px;color:#111827;font-weight:850;text-decoration:none}
+.partner-logo img{display:block;max-width:110px;max-height:26px;width:auto;height:auto}
+.part-specific-faq{border-top:5px solid var(--orange)}
+.button,.floating-call,.floating-quote,.chat-button{background:var(--orange)!important;border-color:var(--orange)!important}
+.eyebrow,.quote-phone,.part-card>span{color:var(--orange)}
+.content-grid>div,.part-visual,.availability-summary{border-color:var(--orange)}
+.availability-summary{background:color-mix(in srgb,var(--orange) 8%,#fff)}
+.availability-summary strong{color:var(--orange)}
+
+@media(max-width:900px){
+  .footer-partners{grid-template-columns:1fr;padding-bottom:10px}
+  .partner-logo{min-width:76px;height:40px}
+}
