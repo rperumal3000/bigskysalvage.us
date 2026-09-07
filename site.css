@@ -59,7 +59,7 @@
 }
 
 /* Sales-team template: fast, mobile-first header, availability and footer */
-#quote{scroll-margin-top:190px}
+#quote{scroll-margin-top:250px}
 header nav{max-width:1440px;min-height:138px}
 .brand img{height:144px;width:auto;max-width:360px}
 .header-trust{max-width:1440px;margin:0 auto;padding:8px 20px 14px;display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;color:#fff;font-size:.85rem}
@@ -85,7 +85,7 @@ footer [data-yard-logo]{height:152px;width:auto;max-width:360px;object-fit:conta
 .content-grid>div{border-top:4px solid var(--orange);box-shadow:0 14px 40px #0f172a12}
 
 @media(max-width:900px){
-  #quote{scroll-margin-top:92px}
+  #quote{scroll-margin-top:165px}
   header nav{min-height:82px;padding:8px 14px}
   .brand img{height:72px;max-width:190px}
   .header-trust{display:none}
