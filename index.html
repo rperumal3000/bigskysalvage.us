@@ -460,9 +460,7 @@
           ["Premium Quality", "Expert Support"].forEach(function (title) {
             var heading = headings.find(function (item) { return item.textContent.trim() === title; });
             if (!heading) return;
-            var card = heading.parentElement;
-              ? heading.parentElement.parentElement
-              : null;
+            var card = heading.parentElement ? heading.parentElement.parentElement : null;
             if (card) card.setAttribute("data-advantage-card", title === "Premium Quality" ? "fast-delivery" : "unbeatable-value");
           });
         }
