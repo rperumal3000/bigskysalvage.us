@@ -69,3 +69,25 @@ body,#root,#root>div{background:#fff!important}
   #root footer>div:first-child,#root [role="contentinfo"]>div:first-child{display:block!important;padding:30px 20px 24px!important}
   #root footer>div:first-child>div,#root [role="contentinfo"]>div:first-child>div{margin-bottom:28px!important}
 }
+
+/* Keep desktop and mobile navigation readable on the corporate-blue header. */
+#root nav.pilotcore-site-header [class*="absolute"][class*="bg-white"],
+#root nav.pilotcore-site-header [class*="md:hidden"][class*="bg-white"]{
+  background:#fff!important;
+  color:#111827!important
+}
+#root nav.pilotcore-site-header [class*="absolute"][class*="bg-white"] a,
+#root nav.pilotcore-site-header [class*="absolute"][class*="bg-white"] button,
+#root nav.pilotcore-site-header [class*="md:hidden"][class*="bg-white"] a,
+#root nav.pilotcore-site-header [class*="md:hidden"][class*="bg-white"] button{
+  color:#111827!important;
+  background-color:transparent!important
+}
+#root nav.pilotcore-site-header [class*="absolute"][class*="bg-white"] a:hover,
+#root nav.pilotcore-site-header [class*="md:hidden"][class*="bg-white"] a:hover{
+  color:#243b8f!important;
+  background:#f3f6ff!important
+}
+#root nav.pilotcore-site-header button:not([class*="bg-white"]){
+  color:#fff!important
+}
