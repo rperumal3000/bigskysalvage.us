@@ -437,7 +437,26 @@
         function normalizePublicContact() {
           if (!formBranding) return;
           var siteNav = document.querySelector("#root nav");
-          if (siteNav && siteNav.parentElement) siteNav.parentElement.classList.add("pilotcore-site-header");
+          if (siteNav) {
+            siteNav.classList.add("pilotcore-site-header");
+            var oldHeaderPhones = siteNav.querySelectorAll('a[href^="tel:"]:not([data-yard-phone])');
+            oldHeaderPhones.forEach(function (link) { link.style.display = "none"; });
+            var phoneBar = siteNav.querySelector("[data-yard-header-phones]");
+            if (!phoneBar) {
+              phoneBar = document.createElement("div");
+              phoneBar.setAttribute("data-yard-header-phones", "");
+              siteNav.appendChild(phoneBar);
+            }
+            var phoneSignature = [formBranding.toll_free_phone, formBranding.local_yard_phone].join("|");
+            if (phoneBar.dataset.phoneSignature !== phoneSignature) {
+              phoneBar.dataset.phoneSignature = phoneSignature;
+              phoneBar.innerHTML =
+                '<a data-yard-phone="toll-free" href="' + phoneHref(formBranding.toll_free_phone) + '" aria-label="Call toll-free ' + safeText(formBranding.toll_free_phone) + '">' +
+                  '<small>Toll-Free</small><strong>' + safeText(formBranding.toll_free_phone) + '</strong></a>' +
+                '<a data-yard-phone="local" href="' + phoneHref(formBranding.local_yard_phone) + '" aria-label="Call local yard ' + safeText(formBranding.local_yard_phone) + '">' +
+                  '<small>Local</small><strong>' + safeText(formBranding.local_yard_phone) + '</strong></a>';
+            }
+          }
           document.querySelectorAll('img').forEach(function (img) {
             if (/logo/i.test(img.getAttribute("alt") || "") || /logo-dark|logo\.webp/i.test(img.getAttribute("src") || "")) {
               if (img.getAttribute("src") !== formBranding.logo_url) img.setAttribute("src", formBranding.logo_url);
