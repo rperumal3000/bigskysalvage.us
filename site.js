@@ -240,9 +240,18 @@
   function renderContactContent(config) {
     if (location.pathname.indexOf('/contact') !== 0) return;
     var content = config.contact_content || {};
+    if (content.title) document.title = content.title;
+    updateMeta('meta[name="description"]', content.meta_description);
+    updateMeta('meta[property="og:title"]', content.title);
+    updateMeta('meta[property="og:description"]', content.meta_description);
+    setText('.information-page .page-heading .eyebrow', content.eyebrow);
     setText('.information-page .page-heading h1', content.heading);
     setText('.information-page .page-heading > p:last-child', content.intro);
     setText('.contact-grid > div:first-child h2', content.sales_heading);
+    var locationHeadings = document.querySelectorAll('.contact-grid > div:last-child h2');
+    if (locationHeadings[0] && content.warehouse_heading) locationHeadings[0].textContent = content.warehouse_heading;
+    if (locationHeadings[1] && content.registered_heading) locationHeadings[1].textContent = content.registered_heading;
+    if (locationHeadings[2] && content.service_heading) locationHeadings[2].textContent = content.service_heading;
     var sections = document.querySelectorAll('.information-page article > section');
     var prep = sections[1];
     if (prep) {
