@@ -431,5 +431,50 @@
       })();
     </script>
 
+    <!-- PilotCore customer chat -->
+    <style>
+      #pilotcore-chat-button{position:fixed;right:24px;bottom:24px;z-index:9998;width:58px;height:58px;border:0;border-radius:50%;background:#ff6500;color:#fff;font-size:25px;cursor:pointer;box-shadow:0 8px 25px #0004}
+      #pilotcore-chat{position:fixed;right:24px;bottom:94px;z-index:9999;width:min(370px,calc(100vw - 32px));height:520px;max-height:calc(100vh - 130px);display:none;flex-direction:column;background:#fff;color:#172033;border-radius:16px;box-shadow:0 18px 50px #0005;overflow:hidden;font-family:inherit}
+      #pilotcore-chat.open{display:flex} #pilotcore-chat header{padding:16px;background:#172033;color:#fff;font-weight:700} #pilotcore-chat-body{flex:1;overflow:auto;padding:14px}
+      #pilotcore-chat input,#pilotcore-chat textarea{box-sizing:border-box;width:100%;margin:6px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+      #pilotcore-chat button.action{width:100%;padding:11px;border:0;border-radius:8px;background:#ff6500;color:#fff;font-weight:700;cursor:pointer}
+      .pc-msg{margin:8px 0;padding:9px 11px;border-radius:10px;max-width:85%;white-space:pre-wrap}.pc-in{margin-left:auto;background:#ffedd5}.pc-out{background:#e2e8f0}
+      #pilotcore-chat-compose{padding:12px;border-top:1px solid #e2e8f0;display:none} .pc-note{font-size:12px;color:#64748b;margin-top:8px}
+    </style>
+    <button id="pilotcore-chat-button" type="button" aria-label="Open customer chat">💬</button>
+    <section id="pilotcore-chat" aria-label="PilotCore customer chat">
+      <header>Chat with Big Sky Salvage</header>
+      <div id="pilotcore-chat-body">
+        <form id="pilotcore-chat-start">
+          <p>Enter your information once to start your permanent support conversation.</p>
+          <input name="name" placeholder="Your name" required maxlength="255">
+          <input name="email" type="email" placeholder="Your email" required maxlength="255">
+          <input name="phone" type="tel" placeholder="Your phone" required maxlength="50">
+          <button class="action" type="submit">START CHAT</button>
+          <p class="pc-note">Your conversation is linked to your customer profile, not to one order.</p>
+        </form>
+        <div id="pilotcore-chat-messages"></div>
+      </div>
+      <form id="pilotcore-chat-compose">
+        <textarea name="message" rows="2" placeholder="Type your message…" required maxlength="5000"></textarea>
+        <button class="action" type="submit">SEND</button>
+      </form>
+    </section>
+    <script>
+      (function(){
+        var API="https://api.salvagepilot.com/api/public/chat", SITE="https://www.bigskysalvage.us";
+        var panel=document.getElementById("pilotcore-chat"), start=document.getElementById("pilotcore-chat-start");
+        var compose=document.getElementById("pilotcore-chat-compose"), list=document.getElementById("pilotcore-chat-messages");
+        var token=localStorage.getItem("pilotcore_chat_token")||"";
+        document.getElementById("pilotcore-chat-button").addEventListener("click",function(){panel.classList.toggle("open");if(token)load();});
+        function showChat(){start.style.display="none";compose.style.display="block";load();}
+        function render(rows){list.innerHTML="";rows.forEach(function(m){var d=document.createElement("div");d.className="pc-msg "+(m.direction==="inbound"?"pc-in":"pc-out");d.textContent=m.body_text;list.appendChild(d);});list.scrollTop=list.scrollHeight;}
+        function load(){if(!token)return;fetch(API+"/messages",{headers:{Authorization:"Bearer "+token}}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){render(d.messages||[]);}).catch(function(){token="";localStorage.removeItem("pilotcore_chat_token");start.style.display="block";compose.style.display="none";});}
+        start.addEventListener("submit",function(e){e.preventDefault();var fd=new FormData(start);fetch(API+"/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({site_url:SITE,name:fd.get("name"),email:fd.get("email"),phone:fd.get("phone"),resume_token:token||null})}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){token=d.access_token;localStorage.setItem("pilotcore_chat_token",token);showChat();}).catch(function(){alert("Chat is temporarily unavailable. Please call us.");});});
+        compose.addEventListener("submit",function(e){e.preventDefault();var field=compose.elements.message,body=field.value.trim();if(!body)return;fetch(API+"/messages",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({body_text:body})}).then(function(r){if(!r.ok)throw 0;field.value="";return load();}).catch(function(){alert("Message could not be sent. Please try again.");});});
+        if(token)showChat();setInterval(function(){if(token&&panel.classList.contains("open"))load();},5000);
+      })();
+    </script>
+
   </body>
 </html>
