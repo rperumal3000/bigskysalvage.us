@@ -148,7 +148,6 @@
         var SITE_TITLE = "Big Sky Salvage | Used OEM Grade A Auto Parts | Kissimmee, FL";
         function enforceSiteTitle() { if (document.title !== SITE_TITLE) document.title = SITE_TITLE; }
         enforceSiteTitle();
-        new MutationObserver(enforceSiteTitle).observe(document.head, { childList: true, subtree: true, characterData: true });
 
         function safeText(value) {
           return String(value || "").replace(/[&<>"']/g, function (ch) {
@@ -217,7 +216,6 @@
             .then(function (config) {
               formBranding = config;
               applyFormBranding();
-              new MutationObserver(applyFormBranding).observe(document.body, { childList: true, subtree: true });
             })
             .catch(function (error) {
               console.error("SalvagePilot form branding failed:", error);
@@ -476,11 +474,9 @@
 
         captureAttribution();
         normalizePublicContact();
-        new MutationObserver(normalizePublicContact).observe(document.body, {childList:true,subtree:true});
         document.addEventListener("click", quoteNavigation, true);
         loadFormBranding();
         if (new URLSearchParams(window.location.search).get("quote") === "1") setTimeout(function(){var f=Array.from(document.forms).find(isQuoteForm);if(f)f.scrollIntoView({behavior:"smooth",block:"start"});},800);
-        new MutationObserver(closeDuplicateQuotePopup).observe(document.body, { childList: true, subtree: true });
         document.addEventListener("submit", submitLeadForm, true);
         document.addEventListener("input", resetSubmittedForm, true);
         document.addEventListener("change", resetSubmittedForm, true);
@@ -488,6 +484,12 @@
         document.addEventListener("mousedown", stopQuoteFieldPopup, true);
         document.addEventListener("pointerdown", stopQuoteFieldPopup, true);
         document.addEventListener("touchstart", stopQuoteFieldPopup, true);
+        setInterval(function () {
+          enforceSiteTitle();
+          normalizePublicContact();
+          applyFormBranding();
+          closeDuplicateQuotePopup();
+        }, 1500);
       })();
     </script>
 
