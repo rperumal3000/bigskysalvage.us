@@ -191,7 +191,7 @@
             footer.dataset.pilotcoreConfigured = "true";
             footer.innerHTML =
               '<div style="max-width:1440px;margin:auto;padding:48px 28px 34px;display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:42px">' +
-                '<div><img src="/assets/logo/logo-dark.png" alt="Big Sky Salvage" style="max-width:190px"><p style="margin-top:24px;line-height:1.7">Quality used OEM auto parts with nationwide delivery.</p></div>' +
+                '<div><img src="' + safeText(formBranding.logo_url) + '" alt="' + safeText(formBranding.yard_name) + '" style="max-width:190px"><p style="margin-top:24px;line-height:1.7">Quality used OEM auto parts with nationwide delivery.</p></div>' +
                 '<div><h3>Contact Us</h3>' +
                   '<p><strong>Toll-Free (Sales):</strong> <a href="' + phoneHref(formBranding.toll_free_phone) + '">' + safeText(formBranding.toll_free_phone) + '</a><br>' +
                   '<strong>Local Yard:</strong> <a href="' + phoneHref(formBranding.local_yard_phone) + '">' + safeText(formBranding.local_yard_phone) + '</a><br>' +
@@ -201,7 +201,7 @@
                   '<p><strong>Registered Address:</strong><br>' + safeText(formBranding.registered_address).replace(/\n/g,"<br>") + '</p>' +
                   '<p><strong>Service Area:</strong> ' + safeText(formBranding.service_area_text) + '</p>' +
                 '</div>' +
-                '<div><h3>Quick Links</h3><p><a href="tel:+18666106637">Call</a></p><p><a href="/privacy-policy">Privacy</a></p><p><a href="/warranty">Warranty</a></p></div>' +
+                '<div><h3>Quick Links</h3><p><a href="' + phoneHref(formBranding.toll_free_phone) + '">Call</a></p><p><a href="/privacy-policy">Privacy</a></p><p><a href="/warranty">Warranty</a></p></div>' +
               '</div>' +
               '<div style="border-top:1px solid rgba(255,255,255,.25);padding:22px 28px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap">' +
                 '<span>' + safeText(formBranding.footer_line_1 || "") + '</span><span>' + safeText(formBranding.footer_line_2 || "") + '</span>' +
@@ -436,6 +436,12 @@
 
         function normalizePublicContact() {
           if (!formBranding) return;
+          document.querySelectorAll('img').forEach(function (img) {
+            if (/logo/i.test(img.getAttribute("alt") || "") || /logo-dark|logo\.webp/i.test(img.getAttribute("src") || "")) {
+              if (img.getAttribute("src") !== formBranding.logo_url) img.setAttribute("src", formBranding.logo_url);
+              if (img.getAttribute("alt") !== formBranding.yard_name) img.setAttribute("alt", formBranding.yard_name);
+            }
+          });
           document.querySelectorAll('a[href^="mailto:"]').forEach(function (link) {
             var desired = "mailto:" + formBranding.public_contact_email;
             if (link.getAttribute("href") !== desired) link.setAttribute("href", desired);
