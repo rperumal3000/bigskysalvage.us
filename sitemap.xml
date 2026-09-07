@@ -9,4 +9,10 @@
   <url><loc>https://www.bigskysalvage.us/used-airbags/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.bigskysalvage.us/used-steering-columns/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.bigskysalvage.us/used-driveshafts/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.bigskysalvage.us/about/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.bigskysalvage.us/contact/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.bigskysalvage.us/shipping-delivery/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.bigskysalvage.us/returns/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.bigskysalvage.us/privacy-policy/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.bigskysalvage.us/warranty-terms-and-conditions/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>
