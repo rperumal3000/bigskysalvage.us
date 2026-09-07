@@ -141,13 +141,13 @@
     <script>
       (function () {
         var SALVAGEPILOT_LEAD_API = "https://api.salvagepilot.com/api/leads";
-        var SITE_URL = "https://www.bigskysalvage.us";
+        var SITE_URL = window.location.origin;
         var FORM_NAME = "Main Contact";
         var FORM_TYPE = "Google Ads";
         var FORM_CONFIG_API = "https://api.salvagepilot.com/api/v1/google-ads-forms/public-config";
         var formBranding = null;
-        var SITE_TITLE = "Big Sky Salvage | Used OEM Grade A Auto Parts | Kissimmee, FL";
-        function enforceSiteTitle() { if (document.title !== SITE_TITLE) document.title = SITE_TITLE; }
+        var SITE_TITLE = "";
+        function enforceSiteTitle() { if (SITE_TITLE && document.title !== SITE_TITLE) document.title = SITE_TITLE; }
         enforceSiteTitle();
 
         function safeText(value) {
@@ -162,6 +162,8 @@
 
         function applyFormBranding() {
           if (!formBranding) return;
+          SITE_TITLE = formBranding.yard_name + " | Used OEM Auto Parts | U.S. Largest Salvage Network";
+          enforceSiteTitle();
           document.querySelectorAll("h1, h2, h3").forEach(function (heading) {
             if (heading.textContent.trim() !== "Get Your Free Quote" && !heading.dataset.salvagepilotBranding) return;
             if (heading.textContent.trim() !== formBranding.form_heading) heading.textContent = formBranding.form_heading;
@@ -177,7 +179,7 @@
               heading.insertAdjacentElement("afterend", phone);
             }
             if (phone) {
-              var desiredPhone = formBranding.quote_phone || "+1 (321) 465-7213";
+              var desiredPhone = formBranding.toll_free_phone;
               var desiredHref = phoneHref(desiredPhone);
               if (phone.textContent.trim() !== desiredPhone) phone.textContent = desiredPhone;
               if (phone.getAttribute("href") !== desiredHref) phone.setAttribute("href", desiredHref);
@@ -202,7 +204,7 @@
                 '<div><h3>Quick Links</h3><p><a href="tel:+18666106637">Call</a></p><p><a href="/privacy-policy">Privacy</a></p><p><a href="/warranty">Warranty</a></p></div>' +
               '</div>' +
               '<div style="border-top:1px solid rgba(255,255,255,.25);padding:22px 28px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap">' +
-                '<span>' + safeText(formBranding.footer_line_1) + '</span><span>' + safeText(formBranding.footer_line_2) + '</span>' +
+                '<span>' + safeText(formBranding.footer_line_1 || "") + '</span><span>' + safeText(formBranding.footer_line_2 || "") + '</span>' +
               '</div>';
           }
         }
@@ -433,18 +435,38 @@
 
 
         function normalizePublicContact() {
+          if (!formBranding) return;
           document.querySelectorAll('a[href^="mailto:"]').forEach(function (link) {
-            if (link.href.toLowerCase().includes("steve@bigskysalvage.com")) {
-              link.href = "mailto:sales3@bigskysalvage.com";
-              link.textContent = "sales3@bigskysalvage.com";
-            }
+            var desired = "mailto:" + formBranding.public_contact_email;
+            if (link.getAttribute("href") !== desired) link.setAttribute("href", desired);
+            if (link.textContent.trim() !== formBranding.public_contact_email) link.textContent = formBranding.public_contact_email;
+          });
+          document.querySelectorAll('a[href^="tel:"]').forEach(function (link) {
+            if (link.closest("footer, [role='contentinfo']")) return;
+            var desiredHref = phoneHref(formBranding.toll_free_phone);
+            if (link.getAttribute("href") !== desiredHref) link.setAttribute("href", desiredHref);
+            if (link.textContent.trim() !== formBranding.toll_free_phone) link.textContent = formBranding.toll_free_phone;
+          });
+          Array.from(document.querySelectorAll("h1,h2,h3,h4,p,span,li")).forEach(function (node) {
+            if (node.children.length || node.dataset.pilotcoreIdentity) return;
+            var text = node.textContent;
+            var updated = text
+              .replace(/steve@bigskysalvage\.com/gi, formBranding.public_contact_email)
+              .replace(/Big Sky Salvage LLC|BIG SKY SALVAGE LLC|Big Sky Salvage/g, formBranding.yard_name);
+            if (updated !== text) node.textContent = updated;
+            node.dataset.pilotcoreIdentity = "true";
           });
           Array.from(document.querySelectorAll("h1,h2,h3,h4")).forEach(function (heading) {
             if (heading.textContent.trim() === "Business Hours" && !heading.parentElement.dataset.hoursNormalized) {
               heading.parentElement.dataset.hoursNormalized = "true";
-              heading.parentElement.innerHTML = "<p><strong>Hours:</strong> See Google Business Profile</p>";
+              heading.parentElement.innerHTML = "<p><strong>Hours:</strong> " + safeText(formBranding.business_hours_text) + "</p>";
             }
           });
+          var chatHeader = document.querySelector("#pilotcore-chat header");
+          if (chatHeader) {
+            var chatTitle = "Chat with " + formBranding.yard_name;
+            if (chatHeader.textContent !== chatTitle) chatHeader.textContent = chatTitle;
+          }
         }
 
         function quoteNavigation(event) {
@@ -526,7 +548,7 @@
     </section>
     <script>
       (function(){
-        var API="https://api.salvagepilot.com/api/public/chat", SITE="https://www.bigskysalvage.us";
+        var API="https://api.salvagepilot.com/api/public/chat", SITE=window.location.origin;
         var panel=document.getElementById("pilotcore-chat"), start=document.getElementById("pilotcore-chat-start");
         var compose=document.getElementById("pilotcore-chat-compose"), list=document.getElementById("pilotcore-chat-messages");
         var token=localStorage.getItem("pilotcore_chat_token")||"";
