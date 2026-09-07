@@ -150,39 +150,58 @@
         enforceSiteTitle();
         new MutationObserver(enforceSiteTitle).observe(document.head, { childList: true, subtree: true, characterData: true });
 
+        function safeText(value) {
+          return String(value || "").replace(/[&<>"']/g, function (ch) {
+            return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];
+          });
+        }
+
+        function phoneHref(value) {
+          return "tel:" + String(value || "").replace(/[^+0-9]/g, "");
+        }
+
         function applyFormBranding() {
           if (!formBranding) return;
-          var headings = document.querySelectorAll("h1, h2, h3");
-          headings.forEach(function (heading) {
+          document.querySelectorAll("h1, h2, h3").forEach(function (heading) {
             if (heading.textContent.trim() !== "Get Your Free Quote" && !heading.dataset.salvagepilotBranding) return;
-            if (heading.textContent.trim() !== formBranding.form_heading) {
-              heading.textContent = formBranding.form_heading;
-            }
+            if (heading.textContent.trim() !== formBranding.form_heading) heading.textContent = formBranding.form_heading;
             heading.dataset.salvagepilotBranding = "true";
             var parent = heading.parentElement;
-            var description = parent ? parent.querySelector("p") : null;
-            if (description && description.textContent.trim() !== formBranding.form_description) {
-              description.textContent = formBranding.form_description;
+            var description = parent ? parent.querySelector("p:not([data-quote-phone])") : null;
+            if (description && description.textContent.trim() !== formBranding.form_description) description.textContent = formBranding.form_description;
+            var phone = parent ? parent.querySelector("[data-quote-phone]") : null;
+            if (!phone && parent) {
+              phone = document.createElement("a");
+              phone.dataset.quotePhone = "true";
+              phone.style.cssText = "display:block;margin:8px 0 10px;font-size:clamp(22px,2.3vw,32px);font-weight:900;color:#ff6500;text-decoration:none;";
+              heading.insertAdjacentElement("afterend", phone);
+            }
+            if (phone) {
+              phone.textContent = formBranding.quote_phone || "+1 (321) 465-7213";
+              phone.href = phoneHref(phone.textContent);
             }
           });
-          var footer = Array.from(document.querySelectorAll("footer, [role='contentinfo']")).find(function (item) {
-            return item.textContent.includes("All rights reserved") || item.textContent.includes("Distributed by");
-          });
-          if (footer) {
-            var copyright = Array.from(footer.querySelectorAll("p, div")).find(function (item) {
-              return item.children.length === 0 && item.textContent.includes("All rights reserved");
-            });
-            if (copyright) copyright.textContent = formBranding.footer_line_1 || "Copyright © 2026 Big Sky Salvage LLC";
-            Array.from(footer.querySelectorAll("p")).forEach(function (item) {
-              if (item.textContent.includes("Distributed by") || item.textContent.includes("Developed by")) item.remove();
-            });
-            if (!footer.querySelector("[data-salvagepilot-footer]")) {
-              var powered = document.createElement("p");
-              powered.dataset.salvagepilotFooter = "true";
-              powered.textContent = formBranding.footer_line_2 || "Powered by US Largest Salvage Network LLC";
-              if (copyright && copyright.parentElement) copyright.parentElement.appendChild(powered);
-              else footer.appendChild(powered);
-            }
+
+          var footer = document.querySelector("footer, [role='contentinfo']");
+          if (footer && !footer.dataset.pilotcoreConfigured) {
+            footer.dataset.pilotcoreConfigured = "true";
+            footer.innerHTML =
+              '<div style="max-width:1440px;margin:auto;padding:48px 28px 34px;display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:42px">' +
+                '<div><img src="/assets/logo/logo-dark.png" alt="Big Sky Salvage" style="max-width:190px"><p style="margin-top:24px;line-height:1.7">Quality used OEM auto parts with nationwide delivery.</p></div>' +
+                '<div><h3>Contact Us</h3>' +
+                  '<p><strong>Toll-Free (Sales):</strong> <a href="' + phoneHref(formBranding.toll_free_phone) + '">' + safeText(formBranding.toll_free_phone) + '</a><br>' +
+                  '<strong>Local Yard:</strong> <a href="' + phoneHref(formBranding.local_yard_phone) + '">' + safeText(formBranding.local_yard_phone) + '</a><br>' +
+                  '<strong>Email:</strong> <a href="mailto:' + safeText(formBranding.public_contact_email) + '">' + safeText(formBranding.public_contact_email) + '</a><br>' +
+                  '<strong>Hours:</strong> ' + safeText(formBranding.business_hours_text) + '</p>' +
+                  '<p><strong>Warehouse Location:</strong><br>' + safeText(formBranding.warehouse_address).replace(/\n/g,"<br>") + '</p>' +
+                  '<p><strong>Registered Address:</strong><br>' + safeText(formBranding.registered_address).replace(/\n/g,"<br>") + '</p>' +
+                  '<p><strong>Service Area:</strong> ' + safeText(formBranding.service_area_text) + '</p>' +
+                '</div>' +
+                '<div><h3>Quick Links</h3><p><a href="tel:+18666106637">Call</a></p><p><a href="/privacy-policy">Privacy</a></p><p><a href="/warranty">Warranty</a></p></div>' +
+              '</div>' +
+              '<div style="border-top:1px solid rgba(255,255,255,.25);padding:22px 28px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap">' +
+                '<span>' + safeText(formBranding.footer_line_1) + '</span><span>' + safeText(formBranding.footer_line_2) + '</span>' +
+              '</div>';
           }
         }
 
@@ -411,6 +430,37 @@
           event.stopPropagation();
         }
 
+
+        function normalizePublicContact() {
+          document.querySelectorAll('a[href^="mailto:"]').forEach(function (link) {
+            if (link.href.toLowerCase().includes("steve@bigskysalvage.com")) {
+              link.href = "mailto:sales3@bigskysalvage.com";
+              link.textContent = "sales3@bigskysalvage.com";
+            }
+          });
+          Array.from(document.querySelectorAll("h1,h2,h3,h4")).forEach(function (heading) {
+            if (heading.textContent.trim() === "Business Hours" && !heading.parentElement.dataset.hoursNormalized) {
+              heading.parentElement.dataset.hoursNormalized = "true";
+              heading.parentElement.innerHTML = "<p><strong>Hours:</strong> See Google Business Profile</p>";
+            }
+          });
+        }
+
+        function quoteNavigation(event) {
+          var button = event.target && event.target.closest ? event.target.closest("button,a") : null;
+          if (!button) return;
+          var label = button.textContent.trim().toLowerCase();
+          if (label !== "free quote" && label !== "get a quote") return;
+          event.preventDefault();
+          if (window.location.pathname !== "/") {
+            window.location.href = "/?quote=1";
+            return;
+          }
+          var form = Array.from(document.forms).find(isQuoteForm);
+          if (form) form.scrollIntoView({behavior:"smooth",block:"start"});
+          else window.scrollTo({top:0,behavior:"smooth"});
+        }
+
         function closeDuplicateQuotePopup() {
           document.querySelectorAll('button[aria-label="Close modal"]').forEach(function (button) {
             var container = button.parentElement;
@@ -423,7 +473,11 @@
         }
 
         captureAttribution();
+        normalizePublicContact();
+        new MutationObserver(normalizePublicContact).observe(document.body, {childList:true,subtree:true});
+        document.addEventListener("click", quoteNavigation, true);
         loadFormBranding();
+        if (new URLSearchParams(window.location.search).get("quote") === "1") setTimeout(function(){var f=Array.from(document.forms).find(isQuoteForm);if(f)f.scrollIntoView({behavior:"smooth",block:"start"});},800);
         new MutationObserver(closeDuplicateQuotePopup).observe(document.body, { childList: true, subtree: true });
         document.addEventListener("submit", submitLeadForm, true);
         document.addEventListener("input", resetSubmittedForm, true);
