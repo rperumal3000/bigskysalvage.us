@@ -513,12 +513,20 @@
         document.addEventListener("mousedown", stopQuoteFieldPopup, true);
         document.addEventListener("pointerdown", stopQuoteFieldPopup, true);
         document.addEventListener("touchstart", stopQuoteFieldPopup, true);
-        setInterval(function () {
+        function refreshConfiguredUi() {
           enforceSiteTitle();
           normalizePublicContact();
           applyFormBranding();
           closeDuplicateQuotePopup();
-        }, 1500);
+        }
+        var refreshRuns = 0;
+        var refreshTimer = setInterval(function () {
+          refreshConfiguredUi();
+          refreshRuns += 1;
+          if (refreshRuns >= 12) clearInterval(refreshTimer);
+        }, 1000);
+        document.addEventListener("click", function () { setTimeout(refreshConfiguredUi, 250); }, false);
+        window.addEventListener("popstate", function () { setTimeout(refreshConfiguredUi, 250); });
       })();
     </script>
 
