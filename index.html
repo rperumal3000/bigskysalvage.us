@@ -122,6 +122,10 @@
     <!-- Theme and App Capabilities -->
     <meta name="theme-color" content="#1f2937" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <script>
+      // Dark is the site default; the existing theme toggle can still switch to light.
+      document.documentElement.classList.add("dark");
+    </script>
     <script type="module" crossorigin src="/assets/index-ChbZWCVY.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-DJG_os-6.js">
     <link rel="modulepreload" crossorigin href="/assets/router-BWUQQ4v-.js">
@@ -443,17 +447,16 @@
             var oldHeaderPhones = siteNav.querySelectorAll('a[href^="tel:"]:not([data-yard-phone])');
             oldHeaderPhones.forEach(function (link) { link.style.display = "none"; });
             var phoneBar = siteNav.querySelector("[data-yard-header-phones]");
+            var headerActions = siteNav.querySelector(".hidden.md\\:flex") || siteNav;
             if (!phoneBar) {
               phoneBar = document.createElement("div");
               phoneBar.setAttribute("data-yard-header-phones", "");
-              siteNav.appendChild(phoneBar);
             }
-            var phoneSignature = [formBranding.toll_free_phone, formBranding.local_yard_phone].join("|");
+            if (phoneBar.parentElement !== headerActions) headerActions.insertBefore(phoneBar, headerActions.firstChild);
+            var phoneSignature = formBranding.local_yard_phone;
             if (phoneBar.dataset.phoneSignature !== phoneSignature) {
               phoneBar.dataset.phoneSignature = phoneSignature;
               phoneBar.innerHTML =
-                '<a data-yard-phone="toll-free" href="' + phoneHref(formBranding.toll_free_phone) + '" aria-label="Call toll-free ' + safeText(formBranding.toll_free_phone) + '">' +
-                  '<small>Toll-Free</small><strong>' + safeText(formBranding.toll_free_phone) + '</strong></a>' +
                 '<a data-yard-phone="local" href="' + phoneHref(formBranding.local_yard_phone) + '" aria-label="Call local yard ' + safeText(formBranding.local_yard_phone) + '">' +
                   '<small>Local</small><strong>' + safeText(formBranding.local_yard_phone) + '</strong></a>';
             }
