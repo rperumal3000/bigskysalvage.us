@@ -238,3 +238,38 @@ footer a[data-local-phone]:hover,footer a[data-toll-phone]:hover,footer a[data-e
   .why-grid,.review-grid{grid-template-columns:1fr}
   .footer-parts-row a{grid-template-columns:26px 1fr}
 }
+
+
+/* 2026-09-07 configurable yard theme refinements */
+.button,.header-phone,.floating-call,.floating-quote,.information-cta .button,.quote button{border-radius:999px}
+.header-trust{background:var(--navy)!important;border-bottom:1px solid #ffffff2b}
+.header-trust span,.header-trust a{color:#ff5a36!important;font-weight:850}
+.header-partner-group+ .header-partner-group{border-left:1px solid #cbd5e1;padding-left:18px;margin-left:6px}
+.header-partner-group>strong{color:#c92a24!important}
+.partner-logo{background:#fff;border:1px solid #cbd5e1;min-width:52px}
+.partner-logo img{filter:none!important;opacity:1!important;max-height:25px;max-width:76px;object-fit:contain}
+.brand img,.footer-grid img{height:76px;width:auto;max-width:230px}
+#navlinks{gap:17px}
+#navlinks>a,#navlinks summary{font-size:.92rem}
+.footer-grid{align-items:start}
+.footer-grid>div:first-child{padding-top:0}
+.footer-grid>div:first-child img{margin-top:0}
+.footer-grid h2,.footer-specialists h2,.footer-parts-row h2{color:var(--orange)}
+.footer-grid a,.footer-specialists a{text-decoration:none}
+.footer-specialists{max-width:1192px;margin:0 auto;padding:28px 24px;border-top:1px solid #ffffff33;color:#fff}
+.footer-specialists h2{margin:0 0 14px;font-size:1.25rem}
+.footer-specialists p{margin:6px 0}
+.footer-specialists a{display:inline;color:#fff}
+.about-summary{max-width:1192px;margin:0 auto;padding:64px 24px}
+.about-summary h2{font-size:clamp(1.8rem,4vw,2.8rem);margin:.15em 0}
+.about-summary>p:last-child{max-width:850px;color:var(--muted)}
+.chat-button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;min-width:68px;padding:12px 14px}
+.sample-badge{display:inline-block;background:#fff4e8;color:#8b3a00;border:1px solid #fdba74;border-radius:999px;padding:3px 9px;font-weight:800;margin-bottom:8px}
+.information-page .button{border-radius:999px}
+@media(max-width:900px){
+ .brand img{height:58px;max-width:174px}
+ .header-partner-group+ .header-partner-group{border-left:0;border-top:1px solid #cbd5e1;padding-left:0;padding-top:8px;margin-left:0}
+ .footer-specialists{padding:24px 20px}
+ .footer-specialists p{display:flex;flex-direction:column;gap:3px;margin:16px 0}
+ .about-summary{padding:44px 20px}
+}
