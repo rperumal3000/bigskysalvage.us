@@ -222,6 +222,8 @@
 
           var payload = {
             site_url: SITE_URL,
+            landing_page: window.location.pathname + window.location.search,
+            referrer: window.location.href,
             form_name: FORM_NAME,
             form_type: FORM_TYPE,
             contact_name: name,
