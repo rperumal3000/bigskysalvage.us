@@ -22,9 +22,9 @@ html.dark body,html.dark #root,html.dark #root>div{background:#111827!important;
 #root [class~="border-blue-400"],#root [class~="border-blue-500"],#root [class~="border-blue-600"]{border-color:var(--bss-orange)!important}
 
 /* Header */
-#root nav.pilotcore-site-header{min-height:88px!important;background:var(--bss-primary)!important;color:#fff!important;border-bottom:1px solid rgba(255,255,255,.16)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-#root nav.pilotcore-site-header>div>div{min-height:88px!important;gap:12px!important}
-#root nav.pilotcore-site-header img{width:180px!important;max-width:180px!important;max-height:72px!important;height:auto!important;object-fit:contain!important}
+#root nav.pilotcore-site-header{min-height:160px!important;background:var(--bss-primary)!important;color:#fff!important;border-bottom:1px solid rgba(255,255,255,.16)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#root nav.pilotcore-site-header>div>div{min-height:160px!important;gap:12px!important}
+#root nav.pilotcore-site-header img{width:360px!important;max-width:360px!important;max-height:144px!important;height:auto!important;object-fit:contain!important}
 #root nav.pilotcore-site-header a,#root nav.pilotcore-site-header button{color:#fff!important;white-space:nowrap!important;font-size:16px!important}
 [data-yard-header-phones]{display:flex!important;align-items:center!important;width:auto!important;margin:0!important;padding:0!important}
 [data-yard-header-phones] a{padding:12px 22px!important}
@@ -119,9 +119,9 @@ button[aria-label="Get a quote"] *,a[aria-label="Call us"] *{color:#fff!importan
 #root main>section{content-visibility:auto;contain-intrinsic-size:800px}
 
 @media(max-width:760px){
-  #root nav.pilotcore-site-header{min-height:72px!important}
-  #root nav.pilotcore-site-header>div>div{min-height:72px!important}
-  #root nav.pilotcore-site-header img{width:140px!important;max-width:140px!important;max-height:58px!important}
+  #root nav.pilotcore-site-header{min-height:128px!important}
+  #root nav.pilotcore-site-header>div>div{min-height:128px!important}
+  #root nav.pilotcore-site-header img{width:280px!important;max-width:280px!important;max-height:116px!important}
   #root h1{font-size:36px}#root h2{font-size:28px}
   #root footer,#root [role="contentinfo"]{margin-top:40px!important}
   #root footer>div:first-child,#root [role="contentinfo"]>div:first-child{display:block!important;padding:40px 20px!important}
