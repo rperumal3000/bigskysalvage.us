@@ -52,6 +52,31 @@
   .chat-button{bottom:76px}
   .legal{padding-bottom:95px}
 }
+
+/* 2026-09-07 sales-team mobile and footer rows */
+.header-trust span,.header-trust a{color:var(--trust-text,#ffd400)!important}
+.brand img,.footer-grid img{height:152px;max-width:360px}
+.about-summary,.customer-experience{color:#fff;background:var(--navy);max-width:1192px;margin:0 auto;padding:38px 24px;border-bottom:1px solid #ffffff33}
+.about-summary .eyebrow,.customer-experience .eyebrow{color:var(--orange)!important}
+.about-summary>p:last-child,.customer-experience .section-intro{color:#e9eefc}
+.customer-experience .review-grid{margin-top:22px}
+.footer-specialists{border-top:1px solid #ffffff33;border-bottom:1px solid #ffffff33}
+.footer-specialists p:first-of-type{font-weight:800}
+@media(max-width:900px){
+  .header-trust,.header-partners{overflow:visible;white-space:normal;flex-wrap:wrap;justify-content:center;text-align:center}
+  .header-trust{gap:6px 14px;padding:8px 12px;font-size:.72rem}
+  .header-partners{gap:8px 12px;padding:7px 10px}
+  .header-partner-group{justify-content:center;flex-wrap:wrap}
+  .header-partner-group+ .header-partner-group{border-top:0;border-left:1px solid #cbd5e1;padding:0 0 0 12px;margin:0}
+  .brand img{height:116px;max-width:290px}
+  .footer-grid img{height:116px;max-width:290px}
+  .about-summary,.customer-experience{padding:34px 20px}
+}
+@media(max-width:540px){
+  .header-trust,.header-partners{display:flex}
+  .header-partner-group+ .header-partner-group{border-left:0;padding-left:0}
+  .header-partner-group{width:100%}
+}
 @media(max-width:620px){
   .part-visual{display:block;padding:16px}
   .part-visual img{height:220px}
