@@ -199,3 +199,8 @@ header nav{min-height:82px;padding-block:6px}
   .header-partners .partner-logo img{max-width:58px;max-height:18px}
   .order-journey ol{grid-template-columns:1fr}
 }
+
+
+/* Reserve the async-configured header footprint to protect mobile CLS. */
+body>header{min-height:174px}
+@media(max-width:900px){body>header{min-height:145px}}
