@@ -221,6 +221,7 @@
   }).then(function (config) {
     publicConfig = config;
     renderTeamParts(config);
+    window.dispatchEvent(new CustomEvent('salvagepilot:config', { detail: config }));
     setText('[data-yard-name]', config.yard_name);
     setText('[data-form-heading]', config.form_heading);
     setText('[data-form-description]', config.form_description);
@@ -331,6 +332,10 @@
       Array.from(vehicleMap.keys()).sort().forEach(function (name) { option(make, name); });
       make.disabled = false;
     }
+
+    window.addEventListener('salvagepilot:config', function () {
+      if (catalog) hydrate(catalog);
+    });
 
     function load() {
       if (catalog) return Promise.resolve(catalog);
