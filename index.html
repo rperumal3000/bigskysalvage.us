@@ -166,11 +166,15 @@
           var headings = document.querySelectorAll("h1, h2, h3");
           headings.forEach(function (heading) {
             if (heading.textContent.trim() !== "Get Your Free Quote" && !heading.dataset.salvagepilotBranding) return;
-            heading.textContent = formBranding.form_heading;
+            if (heading.textContent.trim() !== formBranding.form_heading) {
+              heading.textContent = formBranding.form_heading;
+            }
             heading.dataset.salvagepilotBranding = "true";
             var parent = heading.parentElement;
             var description = parent ? parent.querySelector("p") : null;
-            if (description) description.textContent = formBranding.form_description;
+            if (description && description.textContent.trim() !== formBranding.form_description) {
+              description.textContent = formBranding.form_description;
+            }
           });
         }
 
@@ -191,12 +195,34 @@
             });
         }
 
+        var ATTRIBUTION_KEYS = [
+          "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
+          "gclid", "gbraid", "wbraid", "fbclid", "msclkid",
+          "google_ads_account_id", "google_ads_campaign_id", "google_ads_ad_group_id",
+          "google_ads_ad_id", "keyword", "matchtype", "device", "network"
+        ];
+
         function getParam(name) {
           try {
             return new URLSearchParams(window.location.search).get(name) || "";
           } catch (e) {
             return "";
           }
+        }
+
+        function captureAttribution() {
+          ATTRIBUTION_KEYS.forEach(function (name) {
+            var value = getParam(name);
+            if (value) {
+              try { sessionStorage.setItem("salvagepilot_" + name, value); } catch (e) {}
+            }
+          });
+        }
+
+        function getTrackedParam(name) {
+          var current = getParam(name);
+          if (current) return current;
+          try { return sessionStorage.getItem("salvagepilot_" + name) || ""; } catch (e) { return ""; }
         }
 
         function getFormValue(form, name) {
@@ -231,6 +257,45 @@
           button.textContent = submitting ? "SUBMITTING..." : button.dataset.originalText;
         }
 
+        function showLeadSuccess(form, lead) {
+          var message = form.querySelector("[data-salvagepilot-success]");
+          if (!message) {
+            message = document.createElement("div");
+            message.setAttribute("data-salvagepilot-success", "true");
+            message.setAttribute("role", "status");
+            message.style.cssText = "margin-top:16px;padding:14px 16px;border-radius:10px;background:#ecfdf3;color:#166534;font-weight:600;text-align:center;";
+            form.appendChild(message);
+          }
+          message.textContent = "Thank you! Your request has been received. Someone from Big Sky Salvage will contact you shortly.";
+          var button = form.querySelector('button[type="submit"]');
+          if (button) {
+            button.disabled = true;
+            button.textContent = "REQUEST RECEIVED";
+          }
+          message.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        function trackLeadSubmission(lead) {
+          var eventData = {
+            event: "salvagepilot_lead_submitted",
+            lead_id: lead && (lead.lead_id || lead.id) || "",
+            form_name: FORM_NAME,
+            form_page_url: window.location.href,
+            google_ads_account_id: getTrackedParam("google_ads_account_id"),
+            google_ads_campaign_id: getTrackedParam("google_ads_campaign_id") || getTrackedParam("utm_campaign"),
+            gclid: getTrackedParam("gclid")
+          };
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push(eventData);
+          if (typeof window.gtag === "function") {
+            window.gtag("event", "generate_lead", {
+              event_category: "lead",
+              event_label: FORM_NAME,
+              lead_id: eventData.lead_id
+            });
+          }
+        }
+
         function submitLeadForm(event) {
           var form = event.target;
           if (!isQuoteForm(form)) return;
@@ -263,21 +328,29 @@
             contact_phone: phone,
             message: "Need " + year + " " + make + " " + model + " " + partType,
             source: "Website",
-            utm_source: getParam("utm_source"),
-            utm_medium: getParam("utm_medium"),
-            utm_campaign: getParam("utm_campaign"),
-            utm_term: getParam("utm_term"),
-            utm_content: getParam("utm_content"),
-            gclid: getParam("gclid"),
-            gbraid: getParam("gbraid"),
-            wbraid: getParam("wbraid"),
-            fbclid: getParam("fbclid"),
-            msclkid: getParam("msclkid"),
+            utm_source: getTrackedParam("utm_source"),
+            utm_medium: getTrackedParam("utm_medium"),
+            utm_campaign: getTrackedParam("utm_campaign"),
+            utm_term: getTrackedParam("utm_term"),
+            utm_content: getTrackedParam("utm_content"),
+            gclid: getTrackedParam("gclid"),
+            gbraid: getTrackedParam("gbraid"),
+            wbraid: getTrackedParam("wbraid"),
+            fbclid: getTrackedParam("fbclid"),
+            msclkid: getTrackedParam("msclkid"),
             business_data: {
               year: year,
               make: make,
               model: model,
-              part_type: partType
+              part_type: partType,
+              google_ads_account_id: getTrackedParam("google_ads_account_id"),
+              google_ads_campaign_id: getTrackedParam("google_ads_campaign_id") || getTrackedParam("utm_campaign"),
+              google_ads_ad_group_id: getTrackedParam("google_ads_ad_group_id"),
+              google_ads_ad_id: getTrackedParam("google_ads_ad_id"),
+              google_ads_keyword: getTrackedParam("keyword"),
+              google_ads_match_type: getTrackedParam("matchtype"),
+              google_ads_device: getTrackedParam("device"),
+              google_ads_network: getTrackedParam("network")
             }
           };
 
@@ -296,8 +369,9 @@
               }
               return response.json();
             })
-            .then(function () {
-              window.location.assign("/thankyou");
+            .then(function (lead) {
+              trackLeadSubmission(lead);
+              showLeadSuccess(form, lead);
             })
             .catch(function (error) {
               console.error("SalvagePilot lead submission failed:", error);
@@ -316,7 +390,20 @@
           event.stopPropagation();
         }
 
+        function closeDuplicateQuotePopup() {
+          document.querySelectorAll('button[aria-label="Close modal"]').forEach(function (button) {
+            var container = button.parentElement;
+            while (container && container !== document.body && !container.querySelector("form")) {
+              container = container.parentElement;
+            }
+            var form = container && container.querySelector ? container.querySelector("form") : null;
+            if (isQuoteForm(form)) button.click();
+          });
+        }
+
+        captureAttribution();
         loadFormBranding();
+        new MutationObserver(closeDuplicateQuotePopup).observe(document.body, { childList: true, subtree: true });
         document.addEventListener("submit", submitLeadForm, true);
         document.addEventListener("click", stopQuoteFieldPopup, true);
         document.addEventListener("mousedown", stopQuoteFieldPopup, true);
