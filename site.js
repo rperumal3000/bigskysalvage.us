@@ -113,14 +113,38 @@
 
   var publicConfig = null;
   var defaultTeamParts = [
-    { value: 'Engine', label: 'Engines', page_url: '/used-engines/' },
-    { value: 'Transmission', label: 'Transmissions', page_url: '/used-transmissions/' },
-    { value: 'ABS Module', label: 'ABS Modules', page_url: '/used-abs-modules/' },
-    { value: 'Transfer Case', label: 'Transfer Cases', page_url: '/used-transfer-cases/' },
-    { value: 'Axle Assembly', label: 'Axle Assemblies', page_url: '/used-axle-assemblies/' },
-    { value: 'Airbag', label: 'Airbags', page_url: '/used-airbags/' },
-    { value: 'Steering Column', label: 'Steering Columns', page_url: '/used-steering-columns/' },
-    { value: 'Driveshaft', label: 'Driveshafts', page_url: '/used-driveshafts/' }
+    { value: 'Engine', label: 'Engines', page_url: '/used-engines/', description: 'Quality OEM engine assemblies selected for compatibility review, available mileage details, warranty options and nationwide freight delivery.', questions: [
+      { question: 'What information helps match an engine?', answer: 'The VIN, engine size, emissions label, drivetrain and production date can all affect engine interchange.' },
+      { question: 'What is included with an engine?', answer: 'Included components vary by unit. Your written quote identifies the exact assembly, mileage when available and included accessories.' }
+    ]},
+    { value: 'Transmission', label: 'Transmissions', page_url: '/used-transmissions/', description: 'OEM automatic and manual transmission assemblies reviewed for drivetrain, production and interchange compatibility.', questions: [
+      { question: 'How is transmission fitment verified?', answer: 'We review the VIN, drivetrain, transmission code, production date and available interchange information.' },
+      { question: 'Are programming and fluids included?', answer: 'Programming, relearn procedures, fluids and installation items depend on the vehicle and are confirmed separately.' }
+    ]},
+    { value: 'ABS Module', label: 'ABS Modules', page_url: '/used-abs-modules/', description: 'OEM ABS pumps and control modules identified using part numbers, vehicle options and programming requirements.', questions: [
+      { question: 'Why is the ABS part number important?', answer: 'Similar vehicles can use different pumps or control modules, so the visible OEM number is often required.' },
+      { question: 'Will an ABS module require programming?', answer: 'Many modules require coding, calibration or bleeding procedures by a qualified repair facility.' }
+    ]},
+    { value: 'Transfer Case', label: 'Transfer Cases', page_url: '/used-transfer-cases/', description: 'OEM transfer cases matched to drivetrain, transmission, ratio, option codes and production details.', questions: [
+      { question: 'What determines transfer-case compatibility?', answer: 'Drivetrain, transmission, gear ratio, option codes, production date and casting or tag numbers may affect fitment.' },
+      { question: 'Is the shift motor included?', answer: 'Included accessories vary by unit and will be stated on the written quote.' }
+    ]},
+    { value: 'Axle Assembly', label: 'Axle Assemblies', page_url: '/used-axle-assemblies/', description: 'Front and rear OEM axle assemblies reviewed for ratio, drivetrain, braking and suspension configuration.', questions: [
+      { question: 'Why must the axle ratio match?', answer: 'An incorrect ratio can cause drivetrain damage or improper operation, especially on four-wheel-drive vehicles.' },
+      { question: 'What axle details should I provide?', answer: 'Provide the VIN, front or rear position, drivetrain, ratio or tag number, and relevant option codes when available.' }
+    ]},
+    { value: 'Airbag', label: 'Airbags', page_url: '/used-airbags/', description: 'OEM SRS components identified by position, color, part number and vehicle restraint-system configuration.', questions: [
+      { question: 'Can every used airbag be installed?', answer: 'Compatibility and legal requirements vary. A qualified repair facility must inspect and install all SRS components.' },
+      { question: 'Are sensors and modules included?', answer: 'Only components specifically listed on the written quote are included.' }
+    ]},
+    { value: 'Steering Column', label: 'Steering Columns', page_url: '/used-steering-columns/', description: 'OEM steering columns matched for ignition, controls, adjustment features and electronic compatibility.', questions: [
+      { question: 'Which steering-column options matter?', answer: 'Tilt, telescoping, ignition type, column controls, electronic modules and production date can affect compatibility.' },
+      { question: 'Is the steering wheel included?', answer: 'Included components vary; the written quote identifies the exact assembly being supplied.' }
+    ]},
+    { value: 'Driveshaft', label: 'Driveshafts', page_url: '/used-driveshafts/', description: 'OEM front and rear driveshafts reviewed for wheelbase, drivetrain, transmission and flange configuration.', questions: [
+      { question: 'Why does wheelbase matter for a driveshaft?', answer: 'Different cab, bed and wheelbase configurations can change driveshaft length and design.' },
+      { question: 'What measurements or numbers help?', answer: 'Provide the VIN, position, drivetrain, wheelbase, transmission and any visible tag or casting numbers.' }
+    ]}
   ];
 
   function cleanPartName(value) {
@@ -135,13 +159,182 @@
       return {
         value: cleanPartName(item.value || item.part_key || item.part_name || item.name),
         label: cleanPartName(item.label || item.part_name || item.name || item.value),
-        page_url: item.page_url || '#quote'
+        page_url: item.page_url || '#quote',
+        description: item.description || '',
+        questions: Array.isArray(item.questions) ? item.questions : []
       };
     }).filter(function (item) { return item.value && item.label; });
   }
 
+
+  function renderEmphasizedDescription(config) {
+    document.querySelectorAll('[data-form-description]').forEach(function (node) {
+      var text = config.form_description || '';
+      var terms = [config.yard_name, config.network_name, config.technology_name].filter(Boolean);
+      node.textContent = '';
+      while (text) {
+        var next = null;
+        terms.forEach(function (term) {
+          var index = text.indexOf(term);
+          if (index >= 0 && (!next || index < next.index)) next = { index: index, term: term };
+        });
+        if (!next) {
+          node.appendChild(document.createTextNode(text));
+          break;
+        }
+        if (next.index) node.appendChild(document.createTextNode(text.slice(0, next.index)));
+        var strong = document.createElement('strong');
+        strong.textContent = next.term;
+        node.appendChild(strong);
+        text = text.slice(next.index + next.term.length);
+      }
+    });
+  }
+
+  function renderPartners(config) {
+    var footer = document.querySelector('footer');
+    if (!footer) return;
+    var old = footer.querySelector('.footer-partners');
+    if (old) old.remove();
+    var groups = (config && config.partner_logos) || {};
+    var labels = { financing: 'Financing Partners', payments: 'Credit Cards Accepted', shipping: 'Shipping Partners' };
+    var section = document.createElement('section');
+    section.className = 'footer-partners';
+    Object.keys(labels).forEach(function (key) {
+      var items = Array.isArray(groups[key]) ? groups[key] : [];
+      if (!items.length) return;
+      var group = document.createElement('div');
+      var heading = document.createElement('h2');
+      heading.textContent = labels[key];
+      group.appendChild(heading);
+      var logos = document.createElement('div');
+      logos.className = 'partner-logos';
+      items.forEach(function (item) {
+        var holder = item.url ? document.createElement('a') : document.createElement('span');
+        if (item.url) {
+          holder.href = item.url;
+          holder.target = '_blank';
+          holder.rel = 'noopener';
+        }
+        holder.className = 'partner-logo';
+        if (item.logo_url) {
+          var image = document.createElement('img');
+          image.src = item.logo_url;
+          image.alt = item.name || '';
+          image.loading = 'lazy';
+          image.decoding = 'async';
+          image.referrerPolicy = 'no-referrer';
+          holder.appendChild(image);
+        } else {
+          holder.textContent = item.name || '';
+        }
+        logos.appendChild(holder);
+      });
+      group.appendChild(logos);
+      section.appendChild(group);
+    });
+    var parts = footer.querySelector('.footer-parts-row');
+    if (section.children.length) footer.insertBefore(section, parts || footer.querySelector('.legal'));
+  }
+
+  function renderContactContent(config) {
+    if (location.pathname.indexOf('/contact') !== 0) return;
+    var content = config.contact_content || {};
+    if (content.title) document.title = content.title;
+    updateMeta('meta[name="description"]', content.meta_description);
+    updateMeta('meta[property="og:title"]', content.title);
+    updateMeta('meta[property="og:description"]', content.meta_description);
+    setText('.information-page .page-heading .eyebrow', content.eyebrow);
+    setText('.information-page .page-heading h1', content.heading);
+    setText('.information-page .page-heading > p:last-child', content.intro);
+    setText('.contact-grid > div:first-child h2', content.sales_heading);
+    var locationHeadings = document.querySelectorAll('.contact-grid > div:last-child h2');
+    if (locationHeadings[0] && content.warehouse_heading) locationHeadings[0].textContent = content.warehouse_heading;
+    if (locationHeadings[1] && content.registered_heading) locationHeadings[1].textContent = content.registered_heading;
+    if (locationHeadings[2] && content.service_heading) locationHeadings[2].textContent = content.service_heading;
+    var sections = document.querySelectorAll('.information-page article > section');
+    var prep = sections[1];
+    if (prep) {
+      if (prep.querySelector('h2') && content.preparation_heading) prep.querySelector('h2').textContent = content.preparation_heading;
+      if (prep.querySelector('p') && content.preparation_text) prep.querySelector('p').textContent = content.preparation_text;
+    }
+    setText('.information-cta h2', content.cta_heading);
+    setText('.information-cta p', content.cta_text);
+  }
+
+  function renderPartExperience(config) {
+    var current = cleanPartName(document.body.getAttribute('data-default-part'));
+    if (!current) return;
+    var item = teamParts(config).find(function (row) { return row.value.toLowerCase() === current.toLowerCase(); });
+    if (!item) return;
+    var figure = document.querySelector('.part-visual');
+    if (figure && item.description) {
+      var caption = figure.querySelector('figcaption');
+      if (caption) caption.textContent = item.description;
+    }
+    var existing = document.querySelector('.part-specific-faq');
+    if (existing) existing.remove();
+    if (item.questions && item.questions.length) {
+      var genericFaq = document.querySelector('main > .faq');
+      var section = document.createElement('section');
+      section.className = 'faq part-specific-faq';
+      var eyebrow = document.createElement('p');
+      eyebrow.className = 'eyebrow';
+      eyebrow.textContent = item.label.toUpperCase() + ' QUESTIONS';
+      var heading = document.createElement('h2');
+      heading.textContent = item.label + ' — part-specific questions';
+      section.appendChild(eyebrow);
+      section.appendChild(heading);
+      item.questions.forEach(function (row) {
+        var detail = document.createElement('details');
+        var summary = document.createElement('summary');
+        var answer = document.createElement('p');
+        summary.textContent = row.question;
+        answer.textContent = row.answer;
+        detail.appendChild(summary);
+        detail.appendChild(answer);
+        section.appendChild(detail);
+      });
+      if (genericFaq) genericFaq.insertAdjacentElement('afterend', section);
+    }
+  }
+
+  function renderHowItWorks(config) {
+    var list = document.querySelector('.how ol');
+    if (!list) return;
+    var yard = config.yard_name || 'Our yard';
+    var network = config.network_name || 'U.S. Largest Salvage Network';
+    var technology = config.technology_name || 'SalvagePilot';
+    var steps = [
+      ['1', 'Tell us what you need', 'Submit the part and vehicle details. VIN is optional, but it can speed up compatibility review.'],
+      ['2', technology + ' organizes your request', 'Your request, source and vehicle details are routed to the correct specialist without making you repeat the information.'],
+      ['3', yard + ' checks local stock', 'The sales team first checks the yard’s own available inventory for a compatible OEM unit.'],
+      ['4', network + ' expands the search', 'When the part is not in local stock, participating yards help locate a suitable unit through the nationwide network.'],
+      ['5', 'We verify, quote and support delivery', 'A specialist confirms fitment details, written price, warranty and shipping terms, then supports you through fulfillment and order updates.']
+    ];
+    list.textContent = '';
+    steps.forEach(function (step) {
+      var li = document.createElement('li');
+      var number = document.createElement('b');
+      var copy = document.createElement('div');
+      var title = document.createElement('strong');
+      var text = document.createElement('span');
+      number.textContent = step[0];
+      title.textContent = step[1];
+      text.textContent = step[2];
+      copy.appendChild(title);
+      copy.appendChild(text);
+      li.appendChild(number);
+      li.appendChild(copy);
+      list.appendChild(li);
+    });
+  }
+
   function renderTeamParts(config) {
     var rows = teamParts(config);
+    var accent = config && /^#[0-9a-f]{6}$/i.test(config.accent_color || '') ? config.accent_color : '#f97316';
+    document.documentElement.style.setProperty('--orange', accent);
+    updateMeta('meta[name="theme-color"]', accent);
     var menuBox = document.querySelector('#navlinks details > div');
     var menuSummary = document.querySelector('#navlinks details > summary');
     if (menuSummary) menuSummary.textContent = 'Parts We Sell';
@@ -191,13 +384,22 @@
     }
 
     var navlinks = document.querySelector('#navlinks');
-    if (navlinks && !navlinks.querySelector('[data-track-order]')) {
-      var contact = Array.from(navlinks.querySelectorAll(':scope > a')).find(function (a) { return /^Contact$/i.test(a.textContent.trim()); });
-      var track = document.createElement('a');
-      track.href = '/contact/?topic=track-order';
-      track.textContent = 'Track Order';
-      track.setAttribute('data-track-order', '');
-      if (contact) navlinks.insertBefore(track, contact); else navlinks.appendChild(track);
+    if (navlinks) {
+      var track = navlinks.querySelector('[data-track-order]');
+      if (config && config.order_status_url) {
+        if (!track) {
+          var contact = Array.from(navlinks.querySelectorAll(':scope > a')).find(function (a) { return /^Contact$/i.test(a.textContent.trim()); });
+          track = document.createElement('a');
+          track.textContent = 'Track Order';
+          track.setAttribute('data-track-order', '');
+          if (contact) navlinks.insertBefore(track, contact); else navlinks.appendChild(track);
+        }
+        track.href = config.order_status_url;
+        track.target = '_blank';
+        track.rel = 'noopener';
+      } else if (track) {
+        track.remove();
+      }
     }
 
     var header = document.querySelector('body > header');
@@ -221,10 +423,14 @@
   }).then(function (config) {
     publicConfig = config;
     renderTeamParts(config);
+    renderPartners(config);
+    renderContactContent(config);
+    renderPartExperience(config);
+    renderHowItWorks(config);
+    renderEmphasizedDescription(config);
     window.dispatchEvent(new CustomEvent('salvagepilot:config', { detail: config }));
     setText('[data-yard-name]', config.yard_name);
     setText('[data-form-heading]', config.form_heading);
-    setText('[data-form-description]', config.form_description);
     setText('[data-local-phone]', config.local_yard_phone);
     setHref('[data-local-phone]', tel(config.local_yard_phone));
     setText('[data-toll-phone]', config.toll_free_phone);
@@ -235,6 +441,8 @@
     setLines('[data-warehouse]', config.warehouse_address);
     setLines('[data-registered]', config.registered_address);
     setText('[data-service]', config.service_area_text);
+    var disclosure = document.querySelector('#quote [data-step="2"] > small');
+    if (disclosure && config.fulfillment_disclosure) disclosure.textContent = config.fulfillment_disclosure;
     setText('[data-footer-one]', config.footer_line_1);
     setText('[data-footer-two]', config.footer_line_2);
     setHref('[data-privacy]', config.privacy_url);
@@ -286,6 +494,14 @@
     var make = form.elements.make;
     var model = form.elements.model;
     var part = form.elements.partType;
+    var lastName = form.elements.last_name;
+    var vinField = form.elements.vin;
+    if (lastName) {
+      lastName.required = false;
+      var lastLabel = lastName.closest('label');
+      if (lastLabel && lastLabel.firstChild) lastLabel.firstChild.textContent = 'Last name (optional)';
+    }
+    if (vinField) vinField.required = false;
     var step1 = form.querySelector('[data-step="1"]');
     var step2 = form.querySelector('[data-step="2"]');
     var cont = form.querySelector('[data-continue]');
