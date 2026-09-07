@@ -158,6 +158,38 @@
         var SITE_URL = "https://www.bigskysalvage.us";
         var FORM_NAME = "Main Contact";
         var FORM_TYPE = "Google Ads";
+        var FORM_CONFIG_API = "https://api.salvagepilot.com/api/v1/google-ads-forms/public-config";
+        var formBranding = null;
+
+        function applyFormBranding() {
+          if (!formBranding) return;
+          var headings = document.querySelectorAll("h1, h2, h3");
+          headings.forEach(function (heading) {
+            if (heading.textContent.trim() !== "Get Your Free Quote" && !heading.dataset.salvagepilotBranding) return;
+            heading.textContent = formBranding.form_heading;
+            heading.dataset.salvagepilotBranding = "true";
+            var parent = heading.parentElement;
+            var description = parent ? parent.querySelector("p") : null;
+            if (description) description.textContent = formBranding.form_description;
+          });
+        }
+
+        function loadFormBranding() {
+          var params = new URLSearchParams({ site_url: SITE_URL, form_name: FORM_NAME });
+          fetch(FORM_CONFIG_API + "?" + params.toString(), { headers: { "Accept": "application/json" } })
+            .then(function (response) {
+              if (!response.ok) throw new Error("Unable to load lead form branding");
+              return response.json();
+            })
+            .then(function (config) {
+              formBranding = config;
+              applyFormBranding();
+              new MutationObserver(applyFormBranding).observe(document.body, { childList: true, subtree: true });
+            })
+            .catch(function (error) {
+              console.error("SalvagePilot form branding failed:", error);
+            });
+        }
 
         function getParam(name) {
           try {
@@ -284,6 +316,7 @@
           event.stopPropagation();
         }
 
+        loadFormBranding();
         document.addEventListener("submit", submitLeadForm, true);
         document.addEventListener("click", stopQuoteFieldPopup, true);
         document.addEventListener("mousedown", stopQuoteFieldPopup, true);
