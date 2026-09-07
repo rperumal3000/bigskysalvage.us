@@ -443,20 +443,125 @@
   function renderStorefrontCopy(config) {
     var content = (config && config.storefront_content) || {};
     var chatButton = document.querySelector('.chat-button');
-    if (chatButton) chatButton.textContent = content.chat_label || 'SalvagePilot Chat';
+    if (chatButton) {
+      chatButton.innerHTML = '<span>Salvage</span><span>Chat</span>';
+      chatButton.setAttribute('aria-label', content.chat_label || 'SalvagePilot Chat');
+    }
+    var chatTitle = document.querySelector('.chat > header');
+    if (chatTitle) {
+      var close = chatTitle.querySelector('button');
+      chatTitle.firstChild.textContent = (content.chat_title || 'Big Sky Salvage Sales-3 Team Customer Support') + ' ';
+      if (close) chatTitle.appendChild(close);
+    }
     var footerLogo = document.querySelector('footer [data-yard-logo]');
     if (footerLogo) {
       var column = footerLogo.parentElement;
       Array.from(column.querySelectorAll('p')).forEach(function (node) { node.remove(); });
       var about = document.createElement('p');
       about.className = 'footer-about';
-      about.textContent = message(config, 'footer_about', '{yard_name} is a trusted supplier of quality used OEM auto parts, powered by {network_name} and supported by {technology_name} technology. Every order is handled with a focus on quality, customer service, and dependable solutions. Local pickup is available by appointment or during posted business hours.');
+      about.textContent = message(config, 'footer_about', '{yard_name} is a trusted supplier of quality used OEM auto parts, powered by {network_name} and supported by {technology_name} technology. Every order is handled with a focus on quality, customer service, and dependable solutions. Local pickup is available only by confirmed appointment during posted business hours.');
       footerLogo.insertAdjacentElement('afterend', about);
       var terms = document.createElement('p');
       terms.className = 'footer-payment-text';
       terms.textContent = message(config, 'payment_fulfillment_terms', '');
       about.insertAdjacentElement('afterend', terms);
     }
+  }
+
+  function renderNavigationAndFooter(config) {
+    var content = config.storefront_content || {};
+    var nav = document.querySelector('#navlinks');
+    if (nav) {
+      Array.from(nav.children).forEach(function (node) {
+        if (node.tagName === 'A' && /^(About|Shipping|How It Works|Contact)$/i.test(node.textContent.trim())) node.remove();
+      });
+      function navLink(label, href, marker, beforeButton) {
+        var existing = nav.querySelector('[' + marker + ']');
+        if (!existing) {
+          existing = document.createElement('a');
+          existing.setAttribute(marker, '');
+          var button = nav.querySelector('.button');
+          if (beforeButton && button) nav.insertBefore(existing, button); else nav.appendChild(existing);
+        }
+        existing.textContent = label;
+        existing.href = href;
+        return existing;
+      }
+      navLink('Warranty', config.warranty_url || '/warranty-terms-and-conditions/', 'data-nav-warranty', true);
+      navLink('Privacy', config.privacy_url || '/privacy-policy/', 'data-nav-privacy', true);
+      navLink('Shop', content.shop_url || '/shop/', 'data-nav-shop', true);
+      var status = navLink('Order Status', config.order_status_url || '#', 'data-track-order', true);
+      if (!config.order_status_url) status.hidden = true;
+      var quote = nav.querySelector('.button');
+      if (quote) quote.textContent = 'Get Quote';
+    }
+
+    var footer = document.querySelector('body > footer');
+    var grid = footer && footer.querySelector('.footer-grid');
+    if (!grid) return;
+    var columns = Array.from(grid.children);
+    var contact = columns.find(function (column) { return /Contact Us/i.test((column.querySelector('h2') || {}).textContent || ''); });
+    if (contact) {
+      contact.querySelector('h2').textContent = 'Locations';
+      contact.textContent = '';
+      var heading = document.createElement('h2');
+      heading.textContent = 'Locations';
+      contact.appendChild(heading);
+      function locationBlock(title, value, attr) {
+        var h = document.createElement('h3');
+        h.textContent = title;
+        var p = document.createElement('p');
+        p.setAttribute(attr, '');
+        setLinesNode(p, value);
+        contact.appendChild(h);
+        contact.appendChild(p);
+      }
+      function setLinesNode(node, value) {
+        String(value || '').split(/\r?\n/).forEach(function (line, index) {
+          if (index) node.appendChild(document.createElement('br'));
+          node.appendChild(document.createTextNode(line));
+        });
+      }
+      locationBlock('Registered Address', config.registered_address, 'data-registered');
+      locationBlock('Warehouse Location', config.warehouse_address, 'data-warehouse');
+      locationBlock('Service Area', config.service_area_text, 'data-service');
+    }
+
+    var specialist = footer.querySelector('.footer-specialists');
+    if (specialist) specialist.remove();
+    specialist = document.createElement('section');
+    specialist.className = 'footer-specialists';
+    var title = document.createElement('h2');
+    title.textContent = 'Contact Part Specialist';
+    specialist.appendChild(title);
+    var contacts = Array.isArray(content.team_contacts) ? content.team_contacts : [];
+    if (!contacts.length) contacts = [{ display_name: 'Sales Team', phone: config.local_yard_phone, email: config.public_contact_email }];
+    contacts.forEach(function (person) {
+      var row = document.createElement('p');
+      var name = person.display_name || [person.last_name, person.first_name].filter(Boolean).join(', ');
+      row.appendChild(document.createTextNode((name || 'Parts Specialist') + ' · '));
+      var phone = document.createElement('a');
+      phone.href = tel(person.phone || config.local_yard_phone);
+      phone.textContent = person.phone || config.local_yard_phone;
+      var email = document.createElement('a');
+      email.href = 'mailto:' + (person.email || config.public_contact_email);
+      email.textContent = person.email || config.public_contact_email;
+      row.appendChild(phone);
+      row.appendChild(document.createTextNode(' · '));
+      row.appendChild(email);
+      specialist.appendChild(row);
+    });
+    grid.insertAdjacentElement('afterend', specialist);
+
+    var about = footer.previousElementSibling;
+    if (!about || !about.classList.contains('about-summary')) {
+      about = document.createElement('section');
+      about.className = 'about-summary';
+      about.innerHTML = '<p class="eyebrow">ABOUT US</p><h2></h2><p></p>';
+      footer.insertAdjacentElement('beforebegin', about);
+    }
+    about.querySelector('h2').textContent = content.about_heading || ('About ' + (config.yard_display_name || config.yard_name));
+    about.querySelector('p:last-child').textContent = content.about_text || message(config, 'footer_about', '{yard_name} is a trusted supplier of quality used OEM auto parts, powered by {network_name} and supported by {technology_name} technology.');
   }
 
   function renderWhyChoose(config) {
@@ -492,35 +597,37 @@
     if (!footer) return;
     var old = document.querySelector('.customer-experience');
     if (old) old.remove();
-    var reviews = Array.isArray(config && config.customer_reviews) ? config.customer_reviews.slice(0, 10) : [];
+    var content = (config && config.storefront_content) || {};
+    var verified = Array.isArray(config && config.customer_reviews)
+      ? config.customer_reviews.filter(function (review) { return Number(review.rating) === 5 && !review.is_sample; }).slice(0, 10)
+      : [];
+    var samples = content.sample_testimonials_enabled && Array.isArray(content.sample_testimonials)
+      ? content.sample_testimonials.slice(0, 10)
+      : [];
+    var reviews = verified.length ? verified : samples;
     var section = document.createElement('section');
     section.className = 'customer-experience';
     section.innerHTML = '<p class="eyebrow"></p><h2></h2><p class="section-intro"></p><div class="review-grid"></div>';
     section.querySelector('.eyebrow').textContent = message(config, 'reviews_eyebrow', 'CUSTOMER EXPERIENCE');
     section.querySelector('h2').textContent = message(config, 'reviews_heading', 'What Customers Say');
-    section.querySelector('.section-intro').textContent = message(config, 'reviews_intro', 'Recent verified customer feedback.');
+    section.querySelector('.section-intro').textContent = verified.length
+      ? message(config, 'reviews_intro', 'Recent verified five-star customer feedback.')
+      : message(config, 'sample_reviews_intro', 'Sample testimonials — replace with verified Google Business reviews when the integration is enabled.');
     var grid = section.querySelector('.review-grid');
     if (!reviews.length) {
-      var empty = document.createElement('p');
-      empty.className = 'reviews-empty';
-      empty.textContent = message(config, 'reviews_empty', 'Customer reviews will appear here when verified reviews are available.');
-      grid.appendChild(empty);
+      grid.innerHTML = '<p class="reviews-empty">Customer reviews will appear here when verified reviews are available.</p>';
     } else {
       reviews.forEach(function (review) {
         var card = document.createElement('article');
-        var rating = Math.max(1, Math.min(5, Number(review.rating) || 5));
-        card.innerHTML = '<div class="review-stars"></div><blockquote></blockquote><strong></strong><time></time>';
-        card.querySelector('.review-stars').textContent = '★★★★★'.slice(0, rating);
+        card.innerHTML = '<div class="review-stars">★★★★★</div><blockquote></blockquote><strong></strong><time></time>';
         card.querySelector('blockquote').textContent = review.text || '';
-        card.querySelector('strong').textContent = review.author || 'Verified customer';
+        card.querySelector('strong').textContent = review.author || review.name || 'Customer';
         card.querySelector('time').textContent = review.date || '';
-        if (review.source_url) {
-          var link = document.createElement('a');
-          link.href = review.source_url;
-          link.target = '_blank';
-          link.rel = 'noopener';
-          link.textContent = 'View review';
-          card.appendChild(link);
+        if (review.is_sample) {
+          var badge = document.createElement('small');
+          badge.className = 'sample-badge';
+          badge.textContent = 'Sample testimonial';
+          card.insertBefore(badge, card.firstChild);
         }
         grid.appendChild(card);
       });
@@ -665,6 +772,7 @@
     renderHowItWorks(config);
     renderOrderJourney(config);
     renderStorefrontCopy(config);
+    renderNavigationAndFooter(config);
     renderWhyChoose(config);
     renderCustomerExperience(config);
     renderEmphasizedDescription(config);
