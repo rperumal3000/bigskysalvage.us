@@ -145,6 +145,10 @@
         var FORM_TYPE = "Google Ads";
         var FORM_CONFIG_API = "https://api.salvagepilot.com/api/v1/google-ads-forms/public-config";
         var formBranding = null;
+        var SITE_TITLE = "Big Sky Salvage | Used OEM Grade A Auto Parts | Kissimmee, FL";
+        function enforceSiteTitle() { if (document.title !== SITE_TITLE) document.title = SITE_TITLE; }
+        enforceSiteTitle();
+        new MutationObserver(enforceSiteTitle).observe(document.head, { childList: true, subtree: true, characterData: true });
 
         function applyFormBranding() {
           if (!formBranding) return;
