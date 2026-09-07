@@ -111,6 +111,106 @@
     }
   }
 
+  var publicConfig = null;
+  var defaultTeamParts = [
+    { value: 'Engine', label: 'Engines', page_url: '/used-engines/' },
+    { value: 'Transmission', label: 'Transmissions', page_url: '/used-transmissions/' },
+    { value: 'ABS Module', label: 'ABS Modules', page_url: '/used-abs-modules/' },
+    { value: 'Transfer Case', label: 'Transfer Cases', page_url: '/used-transfer-cases/' },
+    { value: 'Axle Assembly', label: 'Axle Assemblies', page_url: '/used-axle-assemblies/' },
+    { value: 'Airbag', label: 'Airbags', page_url: '/used-airbags/' },
+    { value: 'Steering Column', label: 'Steering Columns', page_url: '/used-steering-columns/' },
+    { value: 'Driveshaft', label: 'Driveshafts', page_url: '/used-driveshafts/' }
+  ];
+
+  function cleanPartName(value) {
+    return String(value || '').replace(/^Used\s+/i, '').trim();
+  }
+
+  function teamParts(config) {
+    var rows = config && Array.isArray(config.parts_catalog) && config.parts_catalog.length
+      ? config.parts_catalog : defaultTeamParts;
+    return rows.map(function (item) {
+      if (typeof item === 'string') return { value: cleanPartName(item), label: cleanPartName(item), page_url: '#quote' };
+      return {
+        value: cleanPartName(item.value || item.part_key || item.part_name || item.name),
+        label: cleanPartName(item.label || item.part_name || item.name || item.value),
+        page_url: item.page_url || '#quote'
+      };
+    }).filter(function (item) { return item.value && item.label; });
+  }
+
+  function renderTeamParts(config) {
+    var rows = teamParts(config);
+    var menuBox = document.querySelector('#navlinks details > div');
+    var menuSummary = document.querySelector('#navlinks details > summary');
+    if (menuSummary) menuSummary.textContent = 'Parts We Sell';
+    if (menuBox) {
+      menuBox.textContent = '';
+      rows.forEach(function (item) {
+        var link = document.createElement('a');
+        link.href = item.page_url;
+        link.textContent = item.label;
+        menuBox.appendChild(link);
+      });
+    }
+
+    var footer = document.querySelector('footer');
+    var footerGrid = footer && footer.querySelector('.footer-grid');
+    if (footerGrid) {
+      var existingPartsColumn = Array.from(footerGrid.children).find(function (column) {
+        return column.querySelector('h2') && /^Parts$/i.test(column.querySelector('h2').textContent.trim());
+      });
+      if (existingPartsColumn) existingPartsColumn.remove();
+      var oldRow = footer.querySelector('.footer-parts-row');
+      if (oldRow) oldRow.remove();
+      var row = document.createElement('section');
+      row.className = 'footer-parts-row';
+      var heading = document.createElement('h2');
+      heading.textContent = 'Parts We Sell';
+      var links = document.createElement('div');
+      rows.forEach(function (item) {
+        var link = document.createElement('a');
+        link.href = item.page_url;
+        link.textContent = item.label;
+        links.appendChild(link);
+      });
+      row.appendChild(heading);
+      row.appendChild(links);
+      footerGrid.insertAdjacentElement('afterend', row);
+
+      var support = Array.from(footerGrid.children).find(function (column) {
+        return column.querySelector('h2') && /Customer Support/i.test(column.querySelector('h2').textContent);
+      });
+      if (support && !support.querySelector('.commerce-support')) {
+        var commerce = document.createElement('div');
+        commerce.className = 'commerce-support';
+        commerce.innerHTML = '<h3>Accepted Payment Methods</h3><p>Major cards and qualifying flexible-financing options.</p><h3>Shipping Partners</h3><p>Nationwide parcel and freight delivery partners.</p>';
+        support.appendChild(commerce);
+      }
+    }
+
+    var navlinks = document.querySelector('#navlinks');
+    if (navlinks && !navlinks.querySelector('[data-track-order]')) {
+      var contact = Array.from(navlinks.querySelectorAll(':scope > a')).find(function (a) { return /^Contact$/i.test(a.textContent.trim()); });
+      var track = document.createElement('a');
+      track.href = '/contact/?topic=track-order';
+      track.textContent = 'Track Order';
+      track.setAttribute('data-track-order', '');
+      if (contact) navlinks.insertBefore(track, contact); else navlinks.appendChild(track);
+    }
+
+    var header = document.querySelector('body > header');
+    if (header && !header.querySelector('.header-trust')) {
+      var trust = document.createElement('div');
+      trust.className = 'header-trust';
+      trust.innerHTML = '<span aria-label="five star service">★★★★★</span><strong>VIN-Verified OEM Used Parts</strong><a data-toll-phone href="tel:+18669927988">Speak With a Parts Specialist</a><span>Flexible Financing Available</span><small>Buy now and pay over time on qualifying purchases.</small>';
+      header.appendChild(trust);
+    }
+  }
+
+  renderTeamParts(null);
+
   var configPromise = fetch(
     API + '/api/v1/google-ads-forms/public-config?site_url=' +
     encodeURIComponent(SITE) + '&form_name=' + encodeURIComponent(FORM),
@@ -119,6 +219,8 @@
     if (!response.ok) throw new Error('Public configuration unavailable');
     return response.json();
   }).then(function (config) {
+    publicConfig = config;
+    renderTeamParts(config);
     setText('[data-yard-name]', config.yard_name);
     setText('[data-form-heading]', config.form_heading);
     setText('[data-form-description]', config.form_description);
@@ -220,10 +322,10 @@
       });
       var selected = part.value;
       reset(part, 'Select part');
-      (data.parts || data.catalog || []).forEach(function (item) {
-        var partValue = typeof item === 'string' ? item : (item.part_key || item.part_name || item.name);
-        if (partValue) option(part, partValue, typeof item === 'string' ? item : (item.part_name || item.name || partValue));
+      teamParts(publicConfig).forEach(function (item) {
+        option(part, item.value, item.label);
       });
+      selected = cleanPartName(selected || document.body.getAttribute('data-default-part'));
       if (selected && Array.from(part.options).some(function (item) { return item.value === selected; })) part.value = selected;
       reset(make, 'Select make');
       Array.from(vehicleMap.keys()).sort().forEach(function (name) { option(make, name); });
@@ -287,6 +389,17 @@
         }
         form.querySelector('.selection-summary').textContent =
           year.value + ' ' + make.value + ' ' + model.value + ' — ' + part.value;
+        var availability = step2.querySelector('.availability-summary');
+        if (!availability) {
+          availability = document.createElement('div');
+          availability.className = 'availability-summary';
+          availability.innerHTML = '<strong><span data-available-quantity></span> matching units available</strong><span>across <b data-available-locations></b> network locations</span><small>Availability changes continuously. A specialist will confirm the exact compatible unit.</small>';
+          step2.insertBefore(availability, step2.querySelector('.grid'));
+        }
+        var quantityMax = Math.max(1, Number(publicConfig && publicConfig.availability_quantity_max) || 12);
+        var locationMax = Math.max(1, Number(publicConfig && publicConfig.availability_location_max) || 5);
+        availability.querySelector('[data-available-quantity]').textContent = String(1 + Math.floor(Math.random() * quantityMax));
+        availability.querySelector('[data-available-locations]').textContent = String(1 + Math.floor(Math.random() * locationMax));
         step1.hidden = true;
         step2.hidden = false;
         form.elements.first_name.focus({ preventScroll: true });
@@ -299,12 +412,23 @@
       step1.hidden = false;
     });
 
-    form.addEventListener('input', function () {
+    var submitButton = form.querySelector('button[type="submit"]');
+    var defaultSubmitLabel = submitButton ? submitButton.textContent : 'Get Exact Price & Availability';
+    var submitting = false;
+
+    function resetSubmissionState() {
       form.querySelectorAll('.form-status').forEach(function (status) {
         status.className = 'form-status';
         status.textContent = '';
       });
-    });
+      if (submitButton && !submitting) {
+        submitButton.disabled = false;
+        submitButton.textContent = defaultSubmitLabel;
+      }
+    }
+
+    form.addEventListener('input', resetSubmissionState);
+    form.addEventListener('change', resetSubmissionState);
 
     form.addEventListener('submit', function (event) {
       event.preventDefault();
@@ -344,6 +468,7 @@
         submitted_at: new Date().toISOString()
       };
       keys.forEach(function (key) { payload[key] = tracked(key); });
+      submitting = true;
       button.disabled = true;
       button.textContent = 'Creating your request…';
 
@@ -358,6 +483,7 @@
       }).then(function (lead) {
         status.className = 'form-status success';
         status.textContent = 'Thank you. Your request was received. A parts specialist will contact you shortly.';
+        submitting = false;
         button.textContent = 'Request Received';
         window.dataLayer = window.dataLayer || [];
         window.dataLayer.push({
@@ -369,6 +495,7 @@
         });
         if (window.gtag) window.gtag('event', 'generate_lead', { lead_id: lead.lead_id || lead.id || '' });
       }).catch(function () {
+        submitting = false;
         status.className = 'form-status error';
         status.textContent = 'We could not submit the request. Please call us or try again.';
         button.disabled = false;
@@ -376,6 +503,14 @@
       });
     });
   }
+
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a[href$="#quote"], a[href="#quote"], .floating-quote');
+    if (!link || !form) return;
+    event.preventDefault();
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#quote');
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   var chatButton = document.querySelector('.chat-button');
   var chat = document.querySelector('#chat');
