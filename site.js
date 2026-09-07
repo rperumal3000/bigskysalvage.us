@@ -187,7 +187,7 @@
     var step2 = form.querySelector('[data-step="2"]');
     var cont = form.querySelector('[data-continue]');
     var back = form.querySelector('[data-back]');
-    var cacheKey = 'bss_lead_bootstrap_v2';
+    var cacheKey = 'bss_lead_bootstrap_v3';
     var catalog = null;
     var vehicleMap = new Map();
     var loading = null;
@@ -264,6 +264,11 @@
     [year, make, model, part].forEach(function (field) {
       field.addEventListener('focus', load, { once: true });
     });
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(load, { timeout: 1500 });
+    } else {
+      window.setTimeout(load, 500);
+    }
 
     make.addEventListener('change', function () {
       reset(model, 'Select model');
