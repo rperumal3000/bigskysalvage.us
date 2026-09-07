@@ -16,10 +16,22 @@
     });
   }
 
-  document.addEventListener('click', function (event) {
+  function closeMobileNavigation(event) {
     document.querySelectorAll('#navlinks details[open]').forEach(function (details) {
       if (!details.contains(event.target)) details.removeAttribute('open');
     });
+    if (menu && links && links.classList.contains('open') && !links.contains(event.target) && !menu.contains(event.target)) {
+      links.classList.remove('open');
+      menu.setAttribute('aria-expanded', 'false');
+    }
+  }
+  document.addEventListener('pointerdown', closeMobileNavigation, true);
+  document.addEventListener('click', closeMobileNavigation);
+  if (links) links.addEventListener('click', function (event) {
+    if (!event.target.closest('a')) return;
+    links.classList.remove('open');
+    if (menu) menu.setAttribute('aria-expanded', 'false');
+    document.querySelectorAll('#navlinks details[open]').forEach(function (details) { details.removeAttribute('open'); });
   });
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') document.querySelectorAll('#navlinks details[open]').forEach(function (details) { details.removeAttribute('open'); });
@@ -533,13 +545,23 @@
     specialist = document.createElement('section');
     specialist.className = 'footer-specialists';
     var title = document.createElement('h2');
-    title.textContent = 'Contact Part Specialist';
+    title.textContent = content.specialist_section_title || ('Contact ' + (config.yard_display_name || config.yard_name || 'Sales Team'));
     specialist.appendChild(title);
+    var directory = document.createElement('p');
+    directory.className = 'specialist-directory';
+    var toll = document.createElement('a');
+    toll.href = tel(config.toll_free_phone);
+    toll.textContent = 'Toll-Free: ' + config.toll_free_phone;
+    directory.appendChild(toll);
+    if (content.fax_phone) {
+      directory.appendChild(document.createTextNode(' · Fax: ' + content.fax_phone));
+    }
+    specialist.appendChild(directory);
     var contacts = Array.isArray(content.team_contacts) ? content.team_contacts : [];
     if (!contacts.length) contacts = [{ display_name: 'Sales Team', phone: config.local_yard_phone, email: config.public_contact_email }];
     contacts.forEach(function (person) {
       var row = document.createElement('p');
-      var name = person.display_name || [person.last_name, person.first_name].filter(Boolean).join(', ');
+      var name = person.display_name || [person.first_name, person.last_name].filter(Boolean).join(' ');
       row.appendChild(document.createTextNode((name || 'Parts Specialist') + ' · '));
       var phone = document.createElement('a');
       phone.href = tel(person.phone || config.local_yard_phone);
@@ -550,17 +572,21 @@
       row.appendChild(phone);
       row.appendChild(document.createTextNode(' · '));
       row.appendChild(email);
+      if (person.extension) row.appendChild(document.createTextNode(' · Ext. ' + person.extension));
+      if (person.job_title) row.appendChild(document.createTextNode(' · ' + person.job_title));
       specialist.appendChild(row);
     });
-    grid.insertAdjacentElement('afterend', specialist);
+    var partsRow = footer.querySelector('.footer-parts-row');
+    if (partsRow) partsRow.insertAdjacentElement('afterend', specialist);
+    else footer.insertBefore(specialist, grid);
 
-    var about = footer.previousElementSibling;
-    if (!about || !about.classList.contains('about-summary')) {
+    var about = footer.querySelector('.about-summary');
+    if (!about) {
       about = document.createElement('section');
       about.className = 'about-summary';
       about.innerHTML = '<p class="eyebrow">ABOUT US</p><h2></h2><p></p>';
-      footer.insertAdjacentElement('beforebegin', about);
     }
+    footer.insertBefore(about, footer.firstChild);
     about.querySelector('h2').textContent = content.about_heading || ('About ' + (config.yard_display_name || config.yard_name));
     about.querySelector('p:last-child').textContent = content.about_text || message(config, 'footer_about', '{yard_name} is a trusted supplier of quality used OEM auto parts, powered by {network_name} and supported by {technology_name} technology.');
   }
@@ -633,13 +659,18 @@
         grid.appendChild(card);
       });
     }
-    footer.insertAdjacentElement('beforebegin', section);
+    var about = footer.querySelector('.about-summary');
+    if (about) about.insertAdjacentElement('afterend', section);
+    else footer.insertBefore(section, footer.firstChild);
   }
 
   function renderTeamParts(config) {
     var rows = teamParts(config);
     var accent = config && /^#[0-9a-f]{6}$/i.test(config.accent_color || '') ? config.accent_color : '#f97316';
     document.documentElement.style.setProperty('--orange', accent);
+    var trustColor = config && config.storefront_content && /^#[0-9a-f]{6}$/i.test(config.storefront_content.header_trust_text_color || '')
+      ? config.storefront_content.header_trust_text_color : '#ffd400';
+    document.documentElement.style.setProperty('--trust-text', trustColor);
     updateMeta('meta[name="theme-color"]', accent);
 
     var menuBox = document.querySelector('#navlinks details > div');
@@ -846,9 +877,9 @@
     var lastName = form.elements.last_name;
     var vinField = form.elements.vin;
     if (lastName) {
-      lastName.required = false;
+      lastName.required = true;
       var lastLabel = lastName.closest('label');
-      if (lastLabel && lastLabel.firstChild) lastLabel.firstChild.textContent = 'Last name (optional)';
+      if (lastLabel && lastLabel.firstChild) lastLabel.firstChild.textContent = 'Last name';
     }
     if (vinField) vinField.required = false;
     var step1 = form.querySelector('[data-step="1"]');
@@ -975,8 +1006,10 @@
         availability.querySelector('[data-availability-note]').textContent = message(publicConfig, 'availability_note', 'Availability changes continuously. A parts specialist will confirm the exact compatible unit.');
         step1.hidden = true;
         step2.hidden = false;
-        form.elements.first_name.focus({ preventScroll: true });
-        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        window.requestAnimationFrame(function () {
+          step2.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
       }).catch(function () {});
     });
 
@@ -1081,6 +1114,20 @@
     var link = event.target.closest('a[href$="#quote"], a[href="#quote"], .floating-quote');
     if (!link || !form) return;
     event.preventDefault();
+    form.reset();
+    var step1 = form.querySelector('[data-step="1"]');
+    var step2 = form.querySelector('[data-step="2"]');
+    if (step1) step1.hidden = false;
+    if (step2) step2.hidden = true;
+    form.querySelectorAll('.form-status').forEach(function (status) {
+      status.className = 'form-status';
+      status.textContent = '';
+    });
+    var submit = form.querySelector('button[type="submit"]');
+    if (submit) {
+      submit.disabled = false;
+      submit.textContent = 'Get Exact Price & Availability';
+    }
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#quote');
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
