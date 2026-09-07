@@ -160,7 +160,9 @@
         value: cleanPartName(item.value || item.part_key || item.part_name || item.name),
         label: cleanPartName(item.label || item.part_name || item.name || item.value),
         page_url: item.page_url || '#quote',
-        description: item.description || '',
+        description: item.description || 'Fitment guidance, availability verification and nationwide delivery options.',
+        icon: item.icon || '⚙',
+        popular: item.popular !== false,
         questions: Array.isArray(item.questions) ? item.questions : []
       };
     }).filter(function (item) { return item.value && item.label; });
@@ -169,8 +171,9 @@
 
   function renderEmphasizedDescription(config) {
     document.querySelectorAll('[data-form-description]').forEach(function (node) {
-      var text = config.form_description || '';
-      var terms = [config.yard_name, config.network_name, config.technology_name].filter(Boolean);
+      var displayName = config.yard_display_name || String(config.yard_name || '').replace(/\s+LLC$/i, '');
+      var text = String(config.form_description || '').replace(config.yard_name || '', displayName);
+      var terms = [displayName, config.network_name, config.technology_name].filter(Boolean);
       node.textContent = '';
       while (text) {
         var next = null;
@@ -191,31 +194,37 @@
     });
   }
 
+  function templateValue(value, config) {
+    return String(value || '')
+      .replace(/\{toll_free_phone\}/g, config.toll_free_phone || '')
+      .replace(/\{toll_free_phone_tel\}/g, tel(config.toll_free_phone || '').replace(/^tel:/, ''))
+      .replace(/\{business_hours_text\}/g, config.business_hours_text || '')
+      .replace(/\{yard_display_name\}/g, config.yard_display_name || '');
+  }
+
+  function partSalesTitle(item) {
+    return 'Used ' + cleanPartName(item.value || item.label) + ' for Sale';
+  }
+
   function renderPartners(config) {
-    var footer = document.querySelector('footer');
-    if (!footer) return;
-    var old = footer.querySelector('.footer-partners');
+    var header = document.querySelector('body > header');
+    if (!header) return;
+    var old = header.querySelector('.header-partners');
     if (old) old.remove();
     var groups = (config && config.partner_logos) || {};
-    var labels = { financing: 'Financing Partners', payments: 'Credit Cards Accepted', shipping: 'Shipping Partners' };
+    var labels = { shipping: 'Shipping', payments: 'Payments', financing: 'Financing' };
     var section = document.createElement('section');
-    section.className = 'footer-partners';
+    section.className = 'header-partners';
     Object.keys(labels).forEach(function (key) {
       var items = Array.isArray(groups[key]) ? groups[key] : [];
       if (!items.length) return;
       var group = document.createElement('div');
-      var heading = document.createElement('h2');
+      group.className = 'header-partner-group';
+      var heading = document.createElement('strong');
       heading.textContent = labels[key];
       group.appendChild(heading);
-      var logos = document.createElement('div');
-      logos.className = 'partner-logos';
       items.forEach(function (item) {
-        var holder = item.url ? document.createElement('a') : document.createElement('span');
-        if (item.url) {
-          holder.href = item.url;
-          holder.target = '_blank';
-          holder.rel = 'noopener';
-        }
+        var holder = document.createElement('span');
         holder.className = 'partner-logo';
         if (item.logo_url) {
           var image = document.createElement('img');
@@ -228,13 +237,30 @@
         } else {
           holder.textContent = item.name || '';
         }
-        logos.appendChild(holder);
+        group.appendChild(holder);
       });
-      group.appendChild(logos);
       section.appendChild(group);
     });
-    var parts = footer.querySelector('.footer-parts-row');
-    if (section.children.length) footer.insertBefore(section, parts || footer.querySelector('.legal'));
+    var nav = header.querySelector('nav');
+    if (section.children.length) header.insertBefore(section, nav);
+  }
+
+  function renderCommonFaqs(config) {
+    var section = document.querySelector('main > .faq:not(.part-specific-faq)');
+    var rows = config && Array.isArray(config.common_faqs) ? config.common_faqs : [];
+    if (!section || !rows.length) return;
+    section.querySelectorAll('details').forEach(function (node) { node.remove(); });
+    rows.forEach(function (row) {
+      if (!row.question || !row.answer) return;
+      var detail = document.createElement('details');
+      var summary = document.createElement('summary');
+      var answer = document.createElement('p');
+      summary.textContent = row.question;
+      answer.textContent = row.answer;
+      detail.appendChild(summary);
+      detail.appendChild(answer);
+      section.appendChild(detail);
+    });
   }
 
   function renderContactContent(config) {
@@ -302,7 +328,7 @@
   function renderHowItWorks(config) {
     var list = document.querySelector('.how ol');
     if (!list) return;
-    var yard = config.yard_name || 'Our yard';
+    var yard = config.yard_display_name || String(config.yard_name || 'Our yard').replace(/\s+LLC$/i, '');
     var network = config.network_name || 'U.S. Largest Salvage Network';
     var technology = config.technology_name || 'SalvagePilot';
     var steps = [
@@ -310,7 +336,7 @@
       ['2', technology + ' organizes your request', 'Your request, source and vehicle details are routed to the correct specialist without making you repeat the information.'],
       ['3', yard + ' checks local stock', 'The sales team first checks the yard’s own available inventory for a compatible OEM unit.'],
       ['4', network + ' expands the search', 'When the part is not in local stock, participating yards help locate a suitable unit through the nationwide network.'],
-      ['5', 'We verify, quote and support delivery', 'A specialist confirms fitment details, written price, warranty and shipping terms, then supports you through fulfillment and order updates.']
+      ['5', yard + ' verifies, quotes and supports delivery', 'A specialist confirms fitment details, written price, warranty and shipping terms, then supports you through fulfillment and order updates.']
     ];
     list.textContent = '';
     steps.forEach(function (step) {
@@ -335,6 +361,7 @@
     var accent = config && /^#[0-9a-f]{6}$/i.test(config.accent_color || '') ? config.accent_color : '#f97316';
     document.documentElement.style.setProperty('--orange', accent);
     updateMeta('meta[name="theme-color"]', accent);
+
     var menuBox = document.querySelector('#navlinks details > div');
     var menuSummary = document.querySelector('#navlinks details > summary');
     if (menuSummary) menuSummary.textContent = 'Parts We Sell';
@@ -342,9 +369,33 @@
       menuBox.textContent = '';
       rows.forEach(function (item) {
         var link = document.createElement('a');
+        var icon = document.createElement('b');
+        var copy = document.createElement('span');
+        var title = document.createElement('strong');
+        var description = document.createElement('small');
         link.href = item.page_url;
-        link.textContent = item.label;
+        icon.textContent = item.icon;
+        title.textContent = partSalesTitle(item);
+        description.textContent = item.description;
+        copy.appendChild(title);
+        copy.appendChild(description);
+        link.appendChild(icon);
+        link.appendChild(copy);
         menuBox.appendChild(link);
+      });
+    }
+
+    var cards = document.querySelector('.parts .cards');
+    if (cards) {
+      cards.textContent = '';
+      rows.filter(function (item) { return item.popular; }).forEach(function (item) {
+        var link = document.createElement('a');
+        link.className = 'part-card';
+        link.href = item.page_url;
+        link.innerHTML = '<span>OEM PART</span><strong></strong><small></small>';
+        link.querySelector('strong').textContent = partSalesTitle(item);
+        link.querySelector('small').textContent = item.description;
+        cards.appendChild(link);
       });
     }
 
@@ -361,26 +412,21 @@
       row.className = 'footer-parts-row';
       var heading = document.createElement('h2');
       heading.textContent = 'Parts We Sell';
-      var links = document.createElement('div');
+      var partLinks = document.createElement('div');
       rows.forEach(function (item) {
         var link = document.createElement('a');
+        var title = document.createElement('strong');
+        var description = document.createElement('small');
         link.href = item.page_url;
-        link.textContent = item.label;
-        links.appendChild(link);
+        title.textContent = partSalesTitle(item);
+        description.textContent = item.description;
+        link.appendChild(title);
+        link.appendChild(description);
+        partLinks.appendChild(link);
       });
       row.appendChild(heading);
-      row.appendChild(links);
+      row.appendChild(partLinks);
       footerGrid.insertAdjacentElement('afterend', row);
-
-      var support = Array.from(footerGrid.children).find(function (column) {
-        return column.querySelector('h2') && /Customer Support/i.test(column.querySelector('h2').textContent);
-      });
-      if (support && !support.querySelector('.commerce-support')) {
-        var commerce = document.createElement('div');
-        commerce.className = 'commerce-support';
-        commerce.innerHTML = '<h3>Accepted Payment Methods</h3><p>Major cards and qualifying flexible-financing options.</p><h3>Shipping Partners</h3><p>Nationwide parcel and freight delivery partners.</p>';
-        support.appendChild(commerce);
-      }
     }
 
     var navlinks = document.querySelector('#navlinks');
@@ -397,17 +443,29 @@
         track.href = config.order_status_url;
         track.target = '_blank';
         track.rel = 'noopener';
-      } else if (track) {
-        track.remove();
-      }
+      } else if (track) track.remove();
     }
 
     var header = document.querySelector('body > header');
-    if (header && !header.querySelector('.header-trust')) {
+    if (header) {
+      var oldTrust = header.querySelector('.header-trust');
+      if (oldTrust) oldTrust.remove();
       var trust = document.createElement('div');
       trust.className = 'header-trust';
-      trust.innerHTML = '<span aria-label="five star service">★★★★★</span><strong>VIN-Verified OEM Used Parts</strong><a data-toll-phone href="tel:+18669927988">Speak With a Parts Specialist</a><span>Flexible Financing Available</span><small>Buy now and pay over time on qualifying purchases.</small>';
-      header.appendChild(trust);
+      var items = config && Array.isArray(config.header_trust_items) && config.header_trust_items.length
+        ? config.header_trust_items
+        : [{icon:'★',text:'VIN-Verified OEM Used Parts'},{icon:'☎',text:'{toll_free_phone}',href:'{toll_free_phone_tel}'},{icon:'◷',text:'{business_hours_text}'},{icon:'🚚',text:'Nationwide Shipping'}];
+      items.forEach(function (item) {
+        var value = templateValue(item.text, config || {});
+        var node = item.href ? document.createElement('a') : document.createElement('span');
+        if (item.href) {
+          var href = templateValue(item.href, config || {});
+          node.href = item.href.indexOf('phone_tel') >= 0 ? 'tel:' + href : href;
+        }
+        node.textContent = (item.icon ? item.icon + ' ' : '') + value;
+        trust.appendChild(node);
+      });
+      header.insertBefore(trust, header.firstChild);
     }
   }
 
@@ -424,12 +482,13 @@
     publicConfig = config;
     renderTeamParts(config);
     renderPartners(config);
+    renderCommonFaqs(config);
     renderContactContent(config);
     renderPartExperience(config);
     renderHowItWorks(config);
     renderEmphasizedDescription(config);
     window.dispatchEvent(new CustomEvent('salvagepilot:config', { detail: config }));
-    setText('[data-yard-name]', config.yard_name);
+    setText('[data-yard-name]', config.yard_display_name || config.yard_name);
     setText('[data-form-heading]', config.form_heading);
     setText('[data-local-phone]', config.local_yard_phone);
     setHref('[data-local-phone]', tel(config.local_yard_phone));
@@ -442,7 +501,7 @@
     setLines('[data-registered]', config.registered_address);
     setText('[data-service]', config.service_area_text);
     var disclosure = document.querySelector('#quote [data-step="2"] > small');
-    if (disclosure && config.fulfillment_disclosure) disclosure.textContent = config.fulfillment_disclosure;
+    if (disclosure && config.fulfillment_disclosure) disclosure.textContent = String(config.fulfillment_disclosure).replace(config.yard_name || '', config.yard_display_name || config.yard_name);
     setText('[data-footer-one]', config.footer_line_1);
     setText('[data-footer-two]', config.footer_line_2);
     setHref('[data-privacy]', config.privacy_url);
