@@ -454,6 +454,15 @@
             ) {
               node.setAttribute("data-white-text", "true");
             }
+            if (value === "The Big Sky Advantage" || value === "Discover why thousands of customers trust us for their auto parts needs") {
+              if (node.parentElement) node.parentElement.setAttribute("data-advantage-section", "true");
+            }
+            if (
+              value.indexOf("Our success comes from treating every customer like they're our only customer.") !== -1 ||
+              value.indexOf("- Akash Suchitha, Founder") === 0
+            ) {
+              if (node.parentElement) node.parentElement.setAttribute("data-founder-quote", "true");
+            }
           });
 
           var headings = Array.from(document.querySelectorAll("h3"));
