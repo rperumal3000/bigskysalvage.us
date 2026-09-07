@@ -205,9 +205,9 @@
                   '<strong>Local Yard:</strong> <a href="' + phoneHref(formBranding.local_yard_phone) + '">' + safeText(formBranding.local_yard_phone) + '</a><br>' +
                   '<strong>Email:</strong> <a href="mailto:' + safeText(formBranding.public_contact_email) + '">' + safeText(formBranding.public_contact_email) + '</a><br>' +
                   '<strong>Hours:</strong> ' + safeText(formBranding.business_hours_text) + '</p>' +
-                  '<p><strong>Warehouse Location:</strong><br>' + safeText(formBranding.warehouse_address).replace(/\n/g,"<br>") + '</p>' +
-                  '<p><strong>Registered Address:</strong><br>' + safeText(formBranding.registered_address).replace(/\n/g,"<br>") + '</p>' +
-                  '<p><strong>Service Area:</strong> ' + safeText(formBranding.service_area_text) + '</p>' +
+                  '<br><p><strong>Warehouse Location:</strong><br>' + safeText(formBranding.warehouse_address).replace(/\n/g,"<br>") + '</p>' +
+                  '<br><p><strong>Registered Address:</strong><br>' + safeText(formBranding.registered_address).replace(/\n/g,"<br>") + '</p>' +
+                  '<br><p><strong>Service Area:</strong> ' + safeText(formBranding.service_area_text) + '</p>' +
                 '</div>' +
                 '<div><h3>Quick Links</h3><p><a href="' + phoneHref(formBranding.toll_free_phone) + '">Call</a></p><p><a href="' + safeText(formBranding.privacy_url) + '">Privacy</a></p><p><a href="' + safeText(formBranding.warranty_url) + '">Warranty</a></p></div>' +
               '</div>' +
@@ -443,8 +443,33 @@
         }
 
 
+        function applyRequestedContentStyles() {
+          Array.from(document.querySelectorAll("p,h2,h3")).forEach(function (node) {
+            var value = node.textContent.trim();
+            if (
+              value.indexOf("Our success comes from treating every customer like they're our only customer.") !== -1 ||
+              value.indexOf("- Akash Suchitha, Founder") === 0 ||
+              value === "Discover why thousands of customers trust us for their auto parts needs" ||
+              value === "The Big Sky Advantage"
+            ) {
+              node.setAttribute("data-white-text", "true");
+            }
+          });
+
+          var headings = Array.from(document.querySelectorAll("h3"));
+          ["Premium Quality", "Expert Support"].forEach(function (title) {
+            var heading = headings.find(function (item) { return item.textContent.trim() === title; });
+            if (!heading) return;
+            var card = heading.parentElement;
+              ? heading.parentElement.parentElement
+              : null;
+            if (card) card.setAttribute("data-advantage-card", title === "Premium Quality" ? "fast-delivery" : "unbeatable-value");
+          });
+        }
+
         function normalizePublicContact() {
           if (!formBranding) return;
+          applyRequestedContentStyles();
           var siteNav = document.querySelector("#root nav");
           if (siteNav) {
             siteNav.classList.add("pilotcore-site-header");
@@ -462,7 +487,7 @@
               phoneBar.dataset.phoneSignature = phoneSignature;
               phoneBar.innerHTML =
                 '<a data-yard-phone="local" href="' + phoneHref(formBranding.local_yard_phone) + '" aria-label="Call local yard ' + safeText(formBranding.local_yard_phone) + '">' +
-                  '<small>Local</small><strong>' + safeText(formBranding.local_yard_phone) + '</strong></a>';
+                  '<strong>' + safeText(formBranding.local_yard_phone) + '</strong></a>';
             }
           }
           document.querySelectorAll('img').forEach(function (img) {
