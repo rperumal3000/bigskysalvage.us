@@ -301,7 +301,7 @@
       ['2', technology + ' organizes your request', 'Your request, source and vehicle details are routed to the correct specialist without making you repeat the information.'],
       ['3', yard + ' checks local stock', 'The sales team first checks the yard’s own available inventory for a compatible OEM unit.'],
       ['4', network + ' expands the search', 'When the part is not in local stock, participating yards help locate a suitable unit through the nationwide network.'],
-      ['5', We verify, quote and support delivery', 'A specialist confirms fitment details, written price, warranty and shipping terms, then supports you through fulfillment and order updates.']
+      ['5', 'We verify, quote and support delivery', 'A specialist confirms fitment details, written price, warranty and shipping terms, then supports you through fulfillment and order updates.']
     ];
     list.textContent = '';
     steps.forEach(function (step) {
