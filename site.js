@@ -16,6 +16,15 @@
     });
   }
 
+  document.addEventListener('click', function (event) {
+    document.querySelectorAll('#navlinks details[open]').forEach(function (details) {
+      if (!details.contains(event.target)) details.removeAttribute('open');
+    });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') document.querySelectorAll('#navlinks details[open]').forEach(function (details) { details.removeAttribute('open'); });
+  });
+
   var keys = [
     'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
     'gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid',
@@ -212,7 +221,9 @@
     var old = header.querySelector('.header-partners');
     if (old) old.remove();
     var groups = (config && config.partner_logos) || {};
-    var labels = { shipping: 'Shipping', payments: 'Payments', financing: 'Financing' };
+    var content = (config && config.storefront_content) || {};
+    var configuredLabels = content.header_group_labels || {};
+    var labels = { shipping: configuredLabels.shipping || 'SHIPPING', payments: configuredLabels.payments || 'PAYMENTS', financing: configuredLabels.financing || 'FINANCING' };
     var section = document.createElement('section');
     section.className = 'header-partners';
     Object.keys(labels).forEach(function (key) {
@@ -233,6 +244,10 @@
           image.loading = 'lazy';
           image.decoding = 'async';
           image.referrerPolicy = 'no-referrer';
+          image.addEventListener('error', function () {
+            holder.textContent = item.name || '';
+            holder.classList.add('text-fallback');
+          }, { once: true });
           holder.appendChild(image);
         } else {
           holder.textContent = item.name || '';
@@ -356,6 +371,63 @@
     });
   }
 
+  function renderOrderJourney(config) {
+    var how = document.querySelector('.how');
+    if (!how) return;
+    var old = document.querySelector('.order-journey');
+    if (old) old.remove();
+    var content = (config && config.storefront_content) || {};
+    var rows = Array.isArray(content.order_journey_steps) ? content.order_journey_steps : [];
+    if (!rows.length) return;
+    var section = document.createElement('section');
+    section.className = 'order-journey';
+    var eyebrow = document.createElement('p');
+    eyebrow.className = 'eyebrow';
+    eyebrow.textContent = 'AFTER YOU PLACE YOUR ORDER';
+    var heading = document.createElement('h2');
+    heading.textContent = content.order_journey_heading || 'Track Your Order from Purchase to Delivery';
+    var intro = document.createElement('p');
+    intro.textContent = content.order_journey_intro || '';
+    var list = document.createElement('ol');
+    rows.forEach(function (row, index) {
+      if (!row.title) return;
+      var item = document.createElement('li');
+      var number = document.createElement('b');
+      var copy = document.createElement('div');
+      var title = document.createElement('strong');
+      var description = document.createElement('span');
+      number.textContent = String(index + 1);
+      title.textContent = row.title;
+      description.textContent = row.description || '';
+      copy.appendChild(title);
+      copy.appendChild(description);
+      item.appendChild(number);
+      item.appendChild(copy);
+      list.appendChild(item);
+    });
+    section.appendChild(eyebrow);
+    section.appendChild(heading);
+    section.appendChild(intro);
+    section.appendChild(list);
+    how.insertAdjacentElement('afterend', section);
+  }
+
+  function renderStorefrontCopy(config) {
+    var content = (config && config.storefront_content) || {};
+    var chatButton = document.querySelector('.chat-button');
+    if (chatButton) chatButton.textContent = content.chat_label || 'SalvagePilot Chat';
+    var footerLogo = document.querySelector('footer [data-yard-logo]');
+    if (footerLogo && content.footer_payment_text) {
+      var payment = footerLogo.parentElement.querySelector('.footer-payment-text');
+      if (!payment) {
+        payment = document.createElement('p');
+        payment.className = 'footer-payment-text';
+        footerLogo.insertAdjacentElement('afterend', payment);
+      }
+      payment.textContent = content.footer_payment_text;
+    }
+  }
+
   function renderTeamParts(config) {
     var rows = teamParts(config);
     var accent = config && /^#[0-9a-f]{6}$/i.test(config.accent_color || '') ? config.accent_color : '#f97316';
@@ -426,7 +498,7 @@
       });
       row.appendChild(heading);
       row.appendChild(partLinks);
-      footerGrid.insertAdjacentElement('afterend', row);
+      footer.insertBefore(row, footerGrid);
     }
 
     var navlinks = document.querySelector('#navlinks');
@@ -486,6 +558,8 @@
     renderContactContent(config);
     renderPartExperience(config);
     renderHowItWorks(config);
+    renderOrderJourney(config);
+    renderStorefrontCopy(config);
     renderEmphasizedDescription(config);
     window.dispatchEvent(new CustomEvent('salvagepilot:config', { detail: config }));
     setText('[data-yard-name]', config.yard_display_name || config.yard_name);
