@@ -55,6 +55,34 @@
     return 'tel:' + String(value || '').replace(/[^+0-9]/g, '');
   }
 
+  function message(config, key, fallback, values) {
+    var template = config && config.site_messages && config.site_messages[key];
+    var output = String(template || fallback || '');
+    var replacements = Object.assign({
+      yard_name: config && config.yard_name || 'The salvage yard',
+      yard_display_name: config && config.yard_display_name || 'Our team',
+      network_name: config && config.network_name || 'U.S. Largest Salvage Network',
+      technology_name: config && config.technology_name || 'SalvagePilot',
+      sales_team_name: config && config.sales_team_name || 'sales team',
+      payment_split_threshold: config && Number(config.payment_split_threshold || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+    }, values || {});
+    Object.keys(replacements).forEach(function (name) {
+      output = output.split('{' + name + '}').join(String(replacements[name]));
+    });
+    return output;
+  }
+
+  function partIcon(item) {
+    if (item && item.icon && item.icon !== '⚙') return item.icon;
+    var name = cleanPartName(item && (item.value || item.label)).toLowerCase();
+    var icons = {
+      'engine': '⚙️', 'transmission': '🔩', 'abs module': '🛑', 'transfer case': '🔄',
+      'axle assembly': '🚙', 'airbag': '🛡️', 'steering column': '⭕', 'driveshaft': '🔧',
+      'wheel': '🛞', 'headlight': '💡', 'radiator': '🌡️', 'a/c compressor': '❄️'
+    };
+    return icons[name] || '🔧';
+  }
+
   function setText(selector, value) {
     if (!value) return;
     document.querySelectorAll(selector).forEach(function (node) { node.textContent = value; });
@@ -170,7 +198,7 @@
         label: cleanPartName(item.label || item.part_name || item.name || item.value),
         page_url: item.page_url || '#quote',
         description: item.description || 'Fitment guidance, availability verification and nationwide delivery options.',
-        icon: item.icon || '⚙',
+        icon: partIcon(item),
         popular: item.popular !== false,
         questions: Array.isArray(item.questions) ? item.questions : []
       };
@@ -417,15 +445,87 @@
     var chatButton = document.querySelector('.chat-button');
     if (chatButton) chatButton.textContent = content.chat_label || 'SalvagePilot Chat';
     var footerLogo = document.querySelector('footer [data-yard-logo]');
-    if (footerLogo && content.footer_payment_text) {
-      var payment = footerLogo.parentElement.querySelector('.footer-payment-text');
-      if (!payment) {
-        payment = document.createElement('p');
-        payment.className = 'footer-payment-text';
-        footerLogo.insertAdjacentElement('afterend', payment);
-      }
-      payment.textContent = content.footer_payment_text;
+    if (footerLogo) {
+      var column = footerLogo.parentElement;
+      Array.from(column.querySelectorAll('p')).forEach(function (node) { node.remove(); });
+      var about = document.createElement('p');
+      about.className = 'footer-about';
+      about.textContent = message(config, 'footer_about', '{yard_name} is a trusted supplier of quality used OEM auto parts, powered by {network_name} and supported by {technology_name} technology. Every order is handled with a focus on quality, customer service, and dependable solutions. Local pickup is available by appointment or during posted business hours.');
+      footerLogo.insertAdjacentElement('afterend', about);
+      var terms = document.createElement('p');
+      terms.className = 'footer-payment-text';
+      terms.textContent = message(config, 'payment_fulfillment_terms', '');
+      about.insertAdjacentElement('afterend', terms);
     }
+  }
+
+  function renderWhyChoose(config) {
+    var parts = document.querySelector('main > .parts');
+    if (!parts) return;
+    var old = document.querySelector('.why-choose');
+    if (old) old.remove();
+    var content = config && config.storefront_content || {};
+    var benefits = Array.isArray(content.why_choose_items) && content.why_choose_items.length ? content.why_choose_items : [
+      { icon: '✓', title: 'Fitment-focused support', description: 'Vehicle details are reviewed before a compatible part is quoted.' },
+      { icon: '🔎', title: 'Nationwide sourcing', description: 'Our warehouse and participating network yards expand available inventory.' },
+      { icon: '📦', title: 'Order support', description: 'A parts specialist supports the request, written quote, fulfillment, and delivery updates.' }
+    ];
+    var section = document.createElement('section');
+    section.className = 'why-choose';
+    section.innerHTML = '<p class="eyebrow"></p><h2></h2><p class="section-intro"></p><div class="why-grid"></div>';
+    section.querySelector('.eyebrow').textContent = message(config, 'why_choose_eyebrow', 'WHY CHOOSE US');
+    section.querySelector('h2').textContent = message(config, 'why_choose_heading', 'Why Choose {yard_display_name}');
+    section.querySelector('.section-intro').textContent = message(config, 'why_choose_intro', 'Dependable used OEM parts support from request through delivery.');
+    benefits.forEach(function (benefit) {
+      var card = document.createElement('article');
+      card.innerHTML = '<b class="benefit-icon"></b><h3></h3><p></p>';
+      card.querySelector('.benefit-icon').textContent = benefit.icon || '✓';
+      card.querySelector('h3').textContent = benefit.title || '';
+      card.querySelector('p').textContent = benefit.description || '';
+      section.querySelector('.why-grid').appendChild(card);
+    });
+    parts.insertAdjacentElement('beforebegin', section);
+  }
+
+  function renderCustomerExperience(config) {
+    var footer = document.querySelector('body > footer');
+    if (!footer) return;
+    var old = document.querySelector('.customer-experience');
+    if (old) old.remove();
+    var reviews = Array.isArray(config && config.customer_reviews) ? config.customer_reviews.slice(0, 10) : [];
+    var section = document.createElement('section');
+    section.className = 'customer-experience';
+    section.innerHTML = '<p class="eyebrow"></p><h2></h2><p class="section-intro"></p><div class="review-grid"></div>';
+    section.querySelector('.eyebrow').textContent = message(config, 'reviews_eyebrow', 'CUSTOMER EXPERIENCE');
+    section.querySelector('h2').textContent = message(config, 'reviews_heading', 'What Customers Say');
+    section.querySelector('.section-intro').textContent = message(config, 'reviews_intro', 'Recent verified customer feedback.');
+    var grid = section.querySelector('.review-grid');
+    if (!reviews.length) {
+      var empty = document.createElement('p');
+      empty.className = 'reviews-empty';
+      empty.textContent = message(config, 'reviews_empty', 'Customer reviews will appear here when verified reviews are available.');
+      grid.appendChild(empty);
+    } else {
+      reviews.forEach(function (review) {
+        var card = document.createElement('article');
+        var rating = Math.max(1, Math.min(5, Number(review.rating) || 5));
+        card.innerHTML = '<div class="review-stars"></div><blockquote></blockquote><strong></strong><time></time>';
+        card.querySelector('.review-stars').textContent = '★★★★★'.slice(0, rating);
+        card.querySelector('blockquote').textContent = review.text || '';
+        card.querySelector('strong').textContent = review.author || 'Verified customer';
+        card.querySelector('time').textContent = review.date || '';
+        if (review.source_url) {
+          var link = document.createElement('a');
+          link.href = review.source_url;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = 'View review';
+          card.appendChild(link);
+        }
+        grid.appendChild(card);
+      });
+    }
+    footer.insertAdjacentElement('beforebegin', section);
   }
 
   function renderTeamParts(config) {
@@ -446,7 +546,7 @@
         var title = document.createElement('strong');
         var description = document.createElement('small');
         link.href = item.page_url;
-        icon.textContent = item.icon;
+        icon.textContent = partIcon(item);
         title.textContent = partSalesTitle(item);
         description.textContent = item.description;
         copy.appendChild(title);
@@ -464,7 +564,8 @@
         var link = document.createElement('a');
         link.className = 'part-card';
         link.href = item.page_url;
-        link.innerHTML = '<span>OEM PART</span><strong></strong><small></small>';
+        link.innerHTML = '<b class="part-icon"></b><span>OEM PART</span><strong></strong><small></small>';
+        link.querySelector('.part-icon').textContent = partIcon(item);
         link.querySelector('strong').textContent = partSalesTitle(item);
         link.querySelector('small').textContent = item.description;
         cards.appendChild(link);
@@ -490,8 +591,12 @@
         var title = document.createElement('strong');
         var description = document.createElement('small');
         link.href = item.page_url;
+        var icon = document.createElement('b');
+        icon.className = 'footer-part-icon';
+        icon.textContent = partIcon(item);
         title.textContent = partSalesTitle(item);
         description.textContent = item.description;
+        link.appendChild(icon);
         link.appendChild(title);
         link.appendChild(description);
         partLinks.appendChild(link);
@@ -560,6 +665,8 @@
     renderHowItWorks(config);
     renderOrderJourney(config);
     renderStorefrontCopy(config);
+    renderWhyChoose(config);
+    renderCustomerExperience(config);
     renderEmphasizedDescription(config);
     window.dispatchEvent(new CustomEvent('salvagepilot:config', { detail: config }));
     setText('[data-yard-name]', config.yard_display_name || config.yard_name);
@@ -709,7 +816,7 @@
         .catch(function () {
           var status = form.querySelector('.form-status');
           status.className = 'form-status error';
-          status.textContent = 'Vehicle selections could not load. Please call us or try again.';
+          status.textContent = message(publicConfig, 'catalog_error', 'Vehicle selections could not load. Please call us or try again.');
           throw new Error('Catalog unavailable');
         })
         .finally(function () { loading = null; });
@@ -747,13 +854,16 @@
         if (!availability) {
           availability = document.createElement('div');
           availability.className = 'availability-summary';
-          availability.innerHTML = '<strong><span data-available-quantity></span> matching units available</strong><span>across <b data-available-locations></b> network locations</span><small>Availability changes continuously. A specialist will confirm the exact compatible unit.</small>';
+          availability.innerHTML = '<strong data-availability-units></strong><span data-availability-locations></span><small data-availability-note></small>';
           step2.insertBefore(availability, step2.querySelector('.grid'));
         }
         var quantityMax = Math.max(1, Number(publicConfig && publicConfig.availability_quantity_max) || 12);
         var locationMax = Math.max(1, Number(publicConfig && publicConfig.availability_location_max) || 5);
-        availability.querySelector('[data-available-quantity]').textContent = String(1 + Math.floor(Math.random() * quantityMax));
-        availability.querySelector('[data-available-locations]').textContent = String(1 + Math.floor(Math.random() * locationMax));
+        var quantity = String(1 + Math.floor(Math.random() * quantityMax));
+        var locations = String(1 + Math.floor(Math.random() * locationMax));
+        availability.querySelector('[data-availability-units]').textContent = message(publicConfig, 'availability_units', '{quantity} matching units available', { quantity: quantity });
+        availability.querySelector('[data-availability-locations]').textContent = message(publicConfig, 'availability_locations', 'across {locations} network locations', { locations: locations });
+        availability.querySelector('[data-availability-note]').textContent = message(publicConfig, 'availability_note', 'Availability changes continuously. A parts specialist will confirm the exact compatible unit.');
         step1.hidden = true;
         step2.hidden = false;
         form.elements.first_name.focus({ preventScroll: true });
@@ -824,7 +934,7 @@
       keys.forEach(function (key) { payload[key] = tracked(key); });
       submitting = true;
       button.disabled = true;
-      button.textContent = 'Creating your request…';
+      button.textContent = message(publicConfig, 'form_submitting', 'Creating your request…');
 
       fetch(API + '/api/leads', {
         method: 'POST',
@@ -836,9 +946,9 @@
         return response.json();
       }).then(function (lead) {
         status.className = 'form-status success';
-        status.textContent = 'Thank you. Your request was received. A parts specialist will contact you shortly.';
+        status.textContent = message(publicConfig, 'form_success', 'Thank you. Your request was received. A {yard_display_name} {sales_team_name} parts specialist will contact you shortly.');
         submitting = false;
-        button.textContent = 'Request Received';
+        button.textContent = message(publicConfig, 'form_submitted', 'Request Received');
         window.dataLayer = window.dataLayer || [];
         window.dataLayer.push({
           event: 'salvagepilot_lead_submitted',
@@ -851,9 +961,9 @@
       }).catch(function () {
         submitting = false;
         status.className = 'form-status error';
-        status.textContent = 'We could not submit the request. Please call us or try again.';
+        status.textContent = message(publicConfig, 'form_error', 'We could not submit the request. Please call us or try again.');
         button.disabled = false;
-        button.textContent = 'Get Exact Price & Availability';
+        button.textContent = defaultSubmitLabel;
       });
     });
   }

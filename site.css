@@ -204,3 +204,37 @@ header nav{min-height:82px;padding-block:6px}
 /* Reserve the async-configured header footprint to protect mobile CLS. */
 body>header{min-height:174px}
 @media(max-width:900px){body>header{min-height:145px}}
+
+
+/* Yard content, review, and accessibility refinements */
+.availability-summary [data-availability-units]{color:#176b32}
+.availability-summary [data-availability-locations]{color:#b42318;font-weight:850}
+.availability-summary [data-availability-note]{color:var(--muted)}
+.part-card .part-icon{display:grid;place-items:center;width:46px;height:46px;margin-bottom:auto;border-radius:12px;background:var(--navy);color:#fff;font-size:1.45rem}
+.footer-parts-row a{grid-template-columns:28px 1fr;column-gap:8px;align-items:start}
+.footer-parts-row a .footer-part-icon{grid-row:1 / span 2;font-size:1.15rem}
+.footer-parts-row a strong,.footer-parts-row a small{grid-column:2}
+footer a[data-local-phone],footer a[data-toll-phone],footer a[data-email]{text-decoration:none}
+footer a[data-local-phone]:hover,footer a[data-toll-phone]:hover,footer a[data-email]:hover{text-decoration:underline}
+.footer-about{max-width:470px;line-height:1.65}
+.footer-payment-text{max-width:470px;font-size:.78rem;line-height:1.55;font-weight:500;color:#fff}
+.why-choose,.customer-experience{max-width:1240px;margin:0 auto;padding:70px 24px}
+.why-choose h2,.customer-experience h2{font-size:clamp(2rem,4vw,3.2rem);line-height:1.12;margin:5px 0 15px;letter-spacing:-.035em}
+.section-intro{max-width:760px;color:var(--muted)}
+.why-grid,.review-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}
+.why-grid article,.review-grid article,.reviews-empty{padding:24px;border:1px solid var(--line);border-top:4px solid var(--orange);border-radius:16px;background:#fff;box-shadow:0 14px 36px #0f172a10}
+.benefit-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--orange);color:#fff;font-size:1.25rem}
+.why-grid h3{margin:16px 0 7px;color:var(--navy)}
+.why-grid p{margin:0;color:var(--muted)}
+.customer-experience{max-width:none;padding-left:max(24px,calc((100% - 1192px)/2));padding-right:max(24px,calc((100% - 1192px)/2));background:var(--soft)}
+.review-grid{grid-template-columns:repeat(2,1fr)}
+.review-stars{color:#e85d04;letter-spacing:.1em}
+.review-grid blockquote{margin:14px 0;color:var(--ink);line-height:1.65}
+.review-grid time{display:block;margin-top:5px;color:var(--muted);font-size:.85rem}
+.review-grid a{display:inline-block;margin-top:10px;color:var(--navy);font-weight:800}
+.faq{width:100%;max-width:1240px;margin-left:auto;margin-right:auto}
+@media(max-width:900px){
+  .why-choose,.customer-experience{padding:44px 18px}
+  .why-grid,.review-grid{grid-template-columns:1fr}
+  .footer-parts-row a{grid-template-columns:26px 1fr}
+}
