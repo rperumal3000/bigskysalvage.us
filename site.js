@@ -171,8 +171,9 @@
 
   function renderEmphasizedDescription(config) {
     document.querySelectorAll('[data-form-description]').forEach(function (node) {
-      var text = config.form_description || '';
-      var terms = [config.yard_name, config.network_name, config.technology_name].filter(Boolean);
+      var displayName = config.yard_display_name || String(config.yard_name || '').replace(/\s+LLC$/i, '');
+      var text = String(config.form_description || '').replace(config.yard_name || '', displayName);
+      var terms = [displayName, config.network_name, config.technology_name].filter(Boolean);
       node.textContent = '';
       while (text) {
         var next = null;
@@ -500,7 +501,7 @@
     setLines('[data-registered]', config.registered_address);
     setText('[data-service]', config.service_area_text);
     var disclosure = document.querySelector('#quote [data-step="2"] > small');
-    if (disclosure && config.fulfillment_disclosure) disclosure.textContent = config.fulfillment_disclosure;
+    if (disclosure && config.fulfillment_disclosure) disclosure.textContent = String(config.fulfillment_disclosure).replace(config.yard_name || '', config.yard_display_name || config.yard_name);
     setText('[data-footer-one]', config.footer_line_1);
     setText('[data-footer-two]', config.footer_line_2);
     setHref('[data-privacy]', config.privacy_url);
