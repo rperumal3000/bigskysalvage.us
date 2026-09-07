@@ -195,7 +195,11 @@
             footer.dataset.pilotcoreConfigured = "true";
             footer.innerHTML =
               '<div data-pilotcore-footer-content style="max-width:1440px;margin:auto;padding:48px 28px 34px;display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:42px">' +
-                '<div><img src="' + safeText(formBranding.logo_url) + '" alt="' + safeText(formBranding.yard_name) + '" style="max-width:190px"><p style="margin-top:24px;line-height:1.7">Quality used OEM auto parts with nationwide delivery.</p></div>' +
+                '<div class="pilotcore-footer-about"><img src="' + safeText(formBranding.logo_url) + '" alt="' + safeText(formBranding.yard_name) + '" style="height:140px;margin-bottom:10px;width:auto;max-width:100%"><p>' +
+                  'Fast quotes for <strong>used engines</strong> and <strong>used transmissions</strong> — fit verification and shipping available.<br><br>' +
+                  safeText(formBranding.yard_name) + ' is a Florida-based used engines and transmissions business located in Kissimmee, Florida. We are not affiliated with any Montana or out-of-state steel, scrap, or recycling companies.<br><br>' +
+                  '<strong>Payment &amp; Fulfillment Partner:</strong> ' + safeText(formBranding.yard_name) + ' may use My Safari Auto Parts LLC to facilitate payment and fulfillment services for certain orders. You may receive a payment link associated with <strong>mysafariautoparts.com</strong>. Any such payment will be applied to your ' + safeText(formBranding.yard_name) + ' order.' +
+                '</p></div>' +
                 '<div><h3>Contact Us</h3>' +
                   '<p><strong>Toll-Free (Sales):</strong> <a href="' + phoneHref(formBranding.toll_free_phone) + '">' + safeText(formBranding.toll_free_phone) + '</a><br>' +
                   '<strong>Local Yard:</strong> <a href="' + phoneHref(formBranding.local_yard_phone) + '">' + safeText(formBranding.local_yard_phone) + '</a><br>' +
