@@ -187,10 +187,10 @@
           });
 
           var footer = document.querySelector("footer, [role='contentinfo']");
-          if (footer && !footer.dataset.pilotcoreConfigured) {
+          if (footer && !footer.querySelector('[data-pilotcore-footer-content]')) {
             footer.dataset.pilotcoreConfigured = "true";
             footer.innerHTML =
-              '<div style="max-width:1440px;margin:auto;padding:48px 28px 34px;display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:42px">' +
+              '<div data-pilotcore-footer-content style="max-width:1440px;margin:auto;padding:48px 28px 34px;display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:42px">' +
                 '<div><img src="' + safeText(formBranding.logo_url) + '" alt="' + safeText(formBranding.yard_name) + '" style="max-width:190px"><p style="margin-top:24px;line-height:1.7">Quality used OEM auto parts with nationwide delivery.</p></div>' +
                 '<div><h3>Contact Us</h3>' +
                   '<p><strong>Toll-Free (Sales):</strong> <a href="' + phoneHref(formBranding.toll_free_phone) + '">' + safeText(formBranding.toll_free_phone) + '</a><br>' +
@@ -330,13 +330,14 @@
           var form = event.target && event.target.closest ? event.target.closest("form") : null;
           if (!isQuoteForm(form)) return;
           var success = form.querySelector("[data-salvagepilot-success]");
-          if (!success) return;
-          success.remove();
-          var button = form.querySelector('button[type="submit"]');
-          if (button) {
-            button.disabled = false;
-            button.textContent = button.dataset.originalText || "SUBMIT REQUEST";
-          }
+          if (success) success.remove();
+          window.setTimeout(function () {
+            var button = form.querySelector('button[type="submit"]');
+            if (button) {
+              button.disabled = false;
+              button.textContent = button.dataset.originalText || "SUBMIT REQUEST";
+            }
+          }, 0);
         }
 
         function submitLeadForm(event) {
@@ -540,10 +541,32 @@
           applyFormBranding();
           closeDuplicateQuotePopup();
         }
-        setTimeout(refreshConfiguredUi, 500);
-        setTimeout(refreshConfiguredUi, 5500);
-        document.addEventListener("click", function () { setTimeout(refreshConfiguredUi, 250); }, false);
-        window.addEventListener("popstate", function () { setTimeout(refreshConfiguredUi, 250); });
+        function scheduleConfiguredUiRefresh() {
+          [0, 250, 1200, 6000].forEach(function (delay) {
+            setTimeout(refreshConfiguredUi, delay);
+          });
+        }
+        scheduleConfiguredUiRefresh();
+        document.addEventListener("click", scheduleConfiguredUiRefresh, false);
+        window.addEventListener("popstate", scheduleConfiguredUiRefresh);
+        window.addEventListener("hashchange", scheduleConfiguredUiRefresh);
+
+        // The legacy bundle creates an automatic quote modal after route mounts.
+        // Observe only newly-added modal close controls, then close that duplicate form before paint.
+        var popupObserver = new MutationObserver(function (mutations) {
+          for (var i = 0; i < mutations.length; i += 1) {
+            for (var j = 0; j < mutations[i].addedNodes.length; j += 1) {
+              var node = mutations[i].addedNodes[j];
+              if (!node || node.nodeType !== 1) continue;
+              if ((node.matches && node.matches('button[aria-label="Close modal"]')) ||
+                  (node.querySelector && node.querySelector('button[aria-label="Close modal"]'))) {
+                closeDuplicateQuotePopup();
+                return;
+              }
+            }
+          }
+        });
+        popupObserver.observe(document.body, { childList: true, subtree: true });
       })();
     </script>
 
