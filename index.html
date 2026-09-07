@@ -133,21 +133,6 @@
   <body
     class="antialiased bg-white text-gray-800 dark:bg-gray-900 dark:text-white"
   >
-    <!--Start of Tawk.to Script-->
-    <script type="text/javascript">
-      var Tawk_API = Tawk_API || {},
-        Tawk_LoadStart = new Date();
-      (function () {
-        var s1 = document.createElement("script"),
-          s0 = document.getElementsByTagName("script")[0];
-        s1.async = true;
-        s1.src = "https://embed.tawk.to/686d2c74db3b4f190a1f1dbd/1ivl7babg";
-        s1.charset = "UTF-8";
-        s1.setAttribute("crossorigin", "*");
-        s0.parentNode.insertBefore(s1, s0);
-      })();
-    </script>
-    <!--End of Tawk.to Script-->
 
     <div id="root"></div>
 
@@ -176,6 +161,25 @@
               description.textContent = formBranding.form_description;
             }
           });
+          var footer = Array.from(document.querySelectorAll("footer, [role='contentinfo']")).find(function (item) {
+            return item.textContent.includes("All rights reserved") || item.textContent.includes("Distributed by");
+          });
+          if (footer) {
+            var copyright = Array.from(footer.querySelectorAll("p, div")).find(function (item) {
+              return item.children.length === 0 && item.textContent.includes("All rights reserved");
+            });
+            if (copyright) copyright.textContent = formBranding.footer_line_1 || "Copyright © 2026 Big Sky Salvage LLC";
+            Array.from(footer.querySelectorAll("p")).forEach(function (item) {
+              if (item.textContent.includes("Distributed by") || item.textContent.includes("Developed by")) item.remove();
+            });
+            if (!footer.querySelector("[data-salvagepilot-footer]")) {
+              var powered = document.createElement("p");
+              powered.dataset.salvagepilotFooter = "true";
+              powered.textContent = formBranding.footer_line_2 || "Powered by US Largest Salvage Network LLC";
+              if (copyright && copyright.parentElement) copyright.parentElement.appendChild(powered);
+              else footer.appendChild(powered);
+            }
+          }
         }
 
         function loadFormBranding() {
@@ -296,6 +300,19 @@
           }
         }
 
+        function resetSubmittedForm(event) {
+          var form = event.target && event.target.closest ? event.target.closest("form") : null;
+          if (!isQuoteForm(form)) return;
+          var success = form.querySelector("[data-salvagepilot-success]");
+          if (!success) return;
+          success.remove();
+          var button = form.querySelector('button[type="submit"]');
+          if (button) {
+            button.disabled = false;
+            button.textContent = button.dataset.originalText || "SUBMIT REQUEST";
+          }
+        }
+
         function submitLeadForm(event) {
           var form = event.target;
           if (!isQuoteForm(form)) return;
@@ -405,6 +422,8 @@
         loadFormBranding();
         new MutationObserver(closeDuplicateQuotePopup).observe(document.body, { childList: true, subtree: true });
         document.addEventListener("submit", submitLeadForm, true);
+        document.addEventListener("input", resetSubmittedForm, true);
+        document.addEventListener("change", resetSubmittedForm, true);
         document.addEventListener("click", stopQuoteFieldPopup, true);
         document.addEventListener("mousedown", stopQuoteFieldPopup, true);
         document.addEventListener("pointerdown", stopQuoteFieldPopup, true);
