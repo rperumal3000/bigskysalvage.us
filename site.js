@@ -476,7 +476,8 @@
         if (node.tagName === 'A' && /^(About|Shipping|How It Works|Contact)$/i.test(node.textContent.trim())) node.remove();
       });
       function navLink(label, href, marker, beforeButton) {
-        var existing = nav.querySelector('[' + marker + ']');
+        var existing = nav.querySelector('[' + marker + ']') || Array.from(nav.querySelectorAll(':scope > a')).find(function (link) { return link.textContent.trim().toLowerCase() === label.toLowerCase(); });
+        if (existing) existing.setAttribute(marker, '');
         if (!existing) {
           existing = document.createElement('a');
           existing.setAttribute(marker, '');
