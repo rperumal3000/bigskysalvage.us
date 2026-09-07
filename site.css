@@ -61,7 +61,7 @@
 /* Sales-team template: fast, mobile-first header, availability and footer */
 #quote{scroll-margin-top:190px}
 header nav{max-width:1440px;min-height:138px}
-.brand img{height:120px;width:auto;max-width:320px}
+.brand img{height:144px;width:auto;max-width:360px}
 .header-trust{max-width:1440px;margin:0 auto;padding:8px 20px 14px;display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;color:#fff;font-size:.85rem}
 .header-trust a{color:#fff;font-weight:850;text-decoration:none}
 .header-trust span:first-child{color:#f97316;letter-spacing:2px}
@@ -71,7 +71,7 @@ header nav{max-width:1440px;min-height:138px}
 .availability-summary span{font-weight:700}
 .availability-summary small{color:#7c4a2d}
 footer .footer-grid{grid-template-columns:1.15fr 1fr 1fr;max-width:1440px;gap:70px}
-footer [data-yard-logo]{height:120px;width:auto;max-width:320px;object-fit:contain}
+footer [data-yard-logo]{height:152px;width:auto;max-width:360px;object-fit:contain}
 .footer-parts-row{max-width:1440px;margin:28px auto 0;padding:28px 20px 8px;border-top:1px solid #ffffff36}
 .footer-parts-row h2{margin:0 0 14px;color:#fff}
 .footer-parts-row>div{display:flex;flex-wrap:wrap;gap:10px 24px}
