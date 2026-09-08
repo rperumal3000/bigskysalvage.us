@@ -38,7 +38,176 @@
     }
   }
 
+  function tel(value){
+    return 'tel:' + String(value || '').replace(/[^+0-9]/g, '');
+  }
+
+  function installHeaderPhones(config){
+    var nav = document.querySelector('body>header nav');
+    var local = nav && nav.querySelector('.header-phone');
+    if (!nav || !local) return;
+    var group = nav.querySelector('.header-phone-group');
+    if (!group) {
+      group = document.createElement('span');
+      group.className = 'header-phone-group';
+      local.parentNode.insertBefore(group, local);
+      group.appendChild(local);
+    }
+    var toll = group.querySelector('.header-toll-phone');
+    if (!toll) {
+      toll = document.createElement('a');
+      toll.className = 'header-toll-phone';
+      group.appendChild(toll);
+    }
+    var tollValue = config && config.toll_free_phone ? config.toll_free_phone : '(866) 992-7988';
+    toll.textContent = tollValue;
+    toll.href = tel(tollValue);
+    document.querySelectorAll('.floating-call').forEach(function(node){ node.remove(); });
+  }
+
+  function getErrorNode(field){
+    var label = field && field.closest('label');
+    if (!label) return null;
+    var error = label.querySelector('.field-error');
+    if (!error) {
+      error = document.createElement('small');
+      error.className = 'field-error';
+      error.setAttribute('aria-live', 'polite');
+      label.appendChild(error);
+    }
+    return error;
+  }
+
+  function setFieldError(field, message){
+    if (!field) return;
+    field.setCustomValidity(message || '');
+    field.classList.toggle('invalid-field', Boolean(message));
+    var error = getErrorNode(field);
+    if (error) error.textContent = message || '';
+  }
+
+  function validateField(field){
+    if (!field) return true;
+    var value = String(field.value || '').trim();
+    var name = field.name;
+    var error = '';
+
+    if ((name === 'first_name' || name === 'last_name')) {
+      if (!value) error = (name === 'first_name' ? 'First name' : 'Last name') + ' is required.';
+      else if (!/^[A-Za-z]+(?:\s+[A-Za-z]+)*$/.test(value)) error = 'Use alphabetic characters only.';
+    } else if (name === 'phone') {
+      if (!value) error = 'Phone number is required.';
+      else if (!/^\d{10}$/.test(value)) error = 'Enter exactly 10 numeric digits.';
+    } else if (name === 'zip') {
+      if (!value) error = 'Delivery ZIP is required.';
+      else if (!/^\d{5}$/.test(value)) error = 'Enter exactly 5 numeric digits.';
+    } else if (name === 'email') {
+      if (!value) error = 'Email address is required.';
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) error = 'Enter a valid email address.';
+    } else if (name === 'vin') {
+      if (value && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(value)) error = 'VIN must be exactly 17 characters and cannot contain I, O, or Q.';
+    }
+
+    setFieldError(field, error);
+    return !error;
+  }
+
+  function installQuoteValidation(){
+    var form = document.querySelector('#quote');
+    if (!form || form.dataset.frontendValidationInstalled === 'true') return;
+    form.dataset.frontendValidationInstalled = 'true';
+
+    var first = form.elements.first_name;
+    var last = form.elements.last_name;
+    var phone = form.elements.phone;
+    var zip = form.elements.zip;
+    var email = form.elements.email;
+    var vin = form.elements.vin;
+
+    [first,last].forEach(function(field){
+      if (!field) return;
+      field.setAttribute('pattern','[A-Za-z]+(?:\\s+[A-Za-z]+)*');
+      field.setAttribute('autocomplete', field.name === 'first_name' ? 'given-name' : 'family-name');
+    });
+    if (phone) {
+      phone.setAttribute('inputmode','numeric');
+      phone.setAttribute('pattern','[0-9]{10}');
+      phone.setAttribute('minlength','10');
+      phone.setAttribute('maxlength','10');
+    }
+    if (zip) {
+      zip.setAttribute('inputmode','numeric');
+      zip.setAttribute('pattern','[0-9]{5}');
+      zip.setAttribute('minlength','5');
+      zip.setAttribute('maxlength','5');
+    }
+    if (email) email.setAttribute('type','email');
+    if (vin) {
+      vin.setAttribute('minlength','17');
+      vin.setAttribute('maxlength','17');
+      vin.setAttribute('pattern','[A-HJ-NPR-Za-hj-npr-z0-9]{17}');
+      vin.setAttribute('autocapitalize','characters');
+    }
+
+    [first,last,phone,zip,email,vin].forEach(function(field){
+      if (!field) return;
+      field.addEventListener('input', function(){
+        if (field === phone || field === zip) field.value = field.value.replace(/\D/g,'').slice(0, Number(field.maxLength) || 20);
+        if (field === vin) field.value = field.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,17);
+        validateField(field);
+      });
+      field.addEventListener('blur', function(){ validateField(field); });
+      field.addEventListener('invalid', function(event){
+        event.preventDefault();
+        validateField(field);
+      });
+    });
+
+    form.addEventListener('submit', function(event){
+      var fields = [first,last,phone,zip,email,vin];
+      var valid = true;
+      fields.forEach(function(field){ if (!validateField(field)) valid = false; });
+      if (!valid) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        var firstInvalid = form.querySelector('.invalid-field');
+        if (firstInvalid) {
+          firstInvalid.focus({preventScroll:true});
+          nativeScrollIntoView.call(firstInvalid.closest('label') || firstInvalid, {behavior:'smooth',block:'center'});
+        }
+      }
+    }, true);
+  }
+
+  function installQuoteNavigation(){
+    document.addEventListener('click', function(event){
+      var link = event.target.closest && event.target.closest('a[href="#quote"],a[href$="/#quote"],a[href$="#quote"],.floating-quote');
+      if (!link) return;
+      var form = document.querySelector('#quote');
+      if (!form) {
+        if (link.getAttribute('href') === '#quote') {
+          event.preventDefault();
+          location.href = '/#quote';
+        }
+        return;
+      }
+      event.preventDefault();
+      form.reset();
+      form.querySelectorAll('.field-error').forEach(function(node){ node.textContent=''; });
+      form.querySelectorAll('.invalid-field').forEach(function(node){ node.classList.remove('invalid-field'); node.setCustomValidity(''); });
+      var step1 = form.querySelector('[data-step="1"]');
+      var step2 = form.querySelector('[data-step="2"]');
+      if (step1) step1.hidden = false;
+      if (step2) step2.hidden = true;
+      form.querySelectorAll('.form-status').forEach(function(status){ status.className='form-status'; status.textContent=''; });
+      window.setTimeout(function(){ nativeScrollIntoView.call(form,{behavior:'smooth',block:'center'}); },50);
+    }, true);
+  }
+
   function applyPolish(config){
+    installHeaderPhones(config || {});
+    installQuoteValidation();
+
     var footer = document.querySelector('body>footer');
     if (footer) {
       var parts = footer.querySelector('.footer-parts-row');
@@ -86,6 +255,13 @@
     });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchSuccess, {once:true});
-  else watchSuccess();
+  function boot(){
+    installQuoteNavigation();
+    installQuoteValidation();
+    installHeaderPhones({});
+    watchSuccess();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, {once:true});
+  else boot();
 })();
