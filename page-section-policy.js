@@ -63,46 +63,50 @@
     heading.textContent = 'Big Sky Sales-3 Team Contacts';
     specialist.appendChild(heading);
 
-    var main = document.createElement('div');
-    main.className = 'specialist-main';
+    var grid = document.createElement('div');
+    grid.className = 'specialist-contact-grid';
+
+    var main = document.createElement('article');
+    main.className = 'specialist-card specialist-main';
+    var mainTitle = document.createElement('h3');
+    mainTitle.textContent = 'Sales-3 Team Main';
+    main.appendChild(mainTitle);
     addLine(main, 'Main', toll, tel(toll));
     addLine(main, 'Fax', fax, null);
     addLine(main, 'Email', mainEmail, 'mailto:' + mainEmail);
-    specialist.appendChild(main);
+    grid.appendChild(main);
 
-    var list = document.createElement('ol');
-    list.className = 'specialist-contact-list';
-    contacts.forEach(function (person) {
-      var item = document.createElement('li');
-      var first = document.createElement('div');
-      first.className = 'specialist-person';
+    contacts.forEach(function (person, index) {
+      var card = document.createElement('article');
+      card.className = 'specialist-card specialist-person-card';
       var name = person.display_name || [person.first_name, person.last_name].filter(Boolean).join(' ') || 'Parts Specialist';
-      first.textContent = name + (person.job_title ? ', ' + person.job_title : '');
-      item.appendChild(first);
+      var title = document.createElement('h3');
+      title.textContent = String(index + 1) + '. ' + name + (person.job_title ? ', ' + person.job_title : '');
+      card.appendChild(title);
 
-      var second = document.createElement('div');
-      second.className = 'specialist-phone-line';
-      if (person.extension) second.appendChild(document.createTextNode('Ext ' + person.extension));
-      if (person.extension && (person.phone || config.local_yard_phone)) second.appendChild(document.createTextNode(' or '));
+      var phoneLine = document.createElement('div');
+      phoneLine.className = 'specialist-phone-line';
+      if (person.extension) phoneLine.appendChild(document.createTextNode('Ext ' + person.extension));
       var phoneValue = person.phone || (config && config.local_yard_phone) || '';
+      if (person.extension && phoneValue) phoneLine.appendChild(document.createTextNode(' or '));
       if (phoneValue) {
         var phone = document.createElement('a');
         phone.href = tel(phoneValue);
         phone.textContent = phoneValue;
-        second.appendChild(phone);
+        phoneLine.appendChild(phone);
       }
-      item.appendChild(second);
+      card.appendChild(phoneLine);
 
       var emailValue = person.email || mainEmail;
-      var third = document.createElement('div');
       var email = document.createElement('a');
+      email.className = 'specialist-email';
       email.href = 'mailto:' + emailValue;
       email.textContent = emailValue;
-      third.appendChild(email);
-      item.appendChild(third);
-      list.appendChild(item);
+      card.appendChild(email);
+      grid.appendChild(card);
     });
-    specialist.appendChild(list);
+
+    specialist.appendChild(grid);
   }
 
   function updateLabels(config) {
@@ -134,6 +138,25 @@
 
   function cleanFooterLinks() {
     removeAll('body > footer a[href="/contact/"], body > footer a[href="/#quote"], body > footer a[href="#quote"]');
+  }
+
+  function setFindLabel() {
+    document.querySelectorAll('#quote [data-continue]').forEach(function (button) {
+      button.textContent = 'Find';
+    });
+  }
+
+  function replacePartFormWithVisual(config) {
+    if (!config) return;
+    var form = document.querySelector('main .hero #quote');
+    var hero = document.querySelector('main .hero');
+    var visual = document.querySelector('main .part-visual');
+    if (!form || !hero || !visual) return;
+
+    visual.classList.add('hero-part-visual');
+    form.replaceWith(visual);
+    var skip = document.querySelector('a.skip[href="#quote"]');
+    if (skip) skip.href = '/#quote';
   }
 
   function installQuoteTopBehavior() {
@@ -193,6 +216,7 @@
     updateLabels(config);
     ensureOrderStatusLink();
     cleanFooterLinks();
+    setFindLabel();
     installQuoteTopBehavior();
     installMobileKeyboardHeaderCollapse();
 
@@ -208,6 +232,7 @@
     if (isPartPage) {
       removeAll('main > .how, main > .faq:not(.part-specific-faq)');
       removeAll('footer > .how, footer > .order-journey, footer > .about-summary, footer > .customer-experience, footer > .footer-parts-row');
+      replacePartFormWithVisual(config);
     }
     numberPrivacySections();
   }
