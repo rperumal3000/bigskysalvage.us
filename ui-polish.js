@@ -3,6 +3,8 @@
 
   var nativeScrollIntoView = Element.prototype.scrollIntoView;
   var suppressStepTwoScrollUntil = 0;
+  var CONFIG_CACHE_KEY = 'bss_public_config_v1';
+  var API_CONFIG = 'https://api.salvagepilot.com/api/v1/google-ads-forms/public-config?site_url=' + encodeURIComponent(location.origin) + '&form_name=' + encodeURIComponent('Main Contact');
 
   document.addEventListener('click', function(event){
     if (event.target.closest && event.target.closest('#quote [data-continue]')) {
@@ -42,6 +44,88 @@
     return 'tel:' + String(value || '').replace(/[^+0-9]/g, '');
   }
 
+  function template(text, config){
+    var value = String(text || '');
+    var replacements = {
+      yard_name: config.yard_name || 'BIG SKY SALVAGE LLC',
+      yard_display_name: config.yard_display_name || 'BIG SKY SALVAGE',
+      network_name: config.network_name || 'U.S. Largest Salvage Network',
+      technology_name: config.technology_name || 'SalvagePilot',
+      sales_team_name: config.sales_team_name || 'Sales-3 Team',
+      payment_split_threshold: Number(config.payment_split_threshold || 3000).toLocaleString('en-US',{style:'currency',currency:'USD'})
+    };
+    Object.keys(replacements).forEach(function(key){ value = value.split('{'+key+'}').join(replacements[key]); });
+    return value;
+  }
+
+  function setLines(node, value){
+    if (!node || !value) return;
+    node.textContent = '';
+    String(value).split(/\r?\n/).forEach(function(line,index){
+      if (index) node.appendChild(document.createElement('br'));
+      node.appendChild(document.createTextNode(line));
+    });
+  }
+
+  function cacheConfig(config){
+    if (!config || !config.yard_name) return;
+    try { localStorage.setItem(CONFIG_CACHE_KEY, JSON.stringify(config)); } catch(error) {}
+  }
+
+  function cachedConfig(){
+    try { return JSON.parse(localStorage.getItem(CONFIG_CACHE_KEY) || 'null'); } catch(error) { return null; }
+  }
+
+  function fallbackConfig(){
+    return {
+      yard_name:'BIG SKY SALVAGE LLC',
+      yard_display_name:'BIG SKY SALVAGE',
+      network_name:'U.S. Largest Salvage Network',
+      technology_name:'SalvagePilot',
+      local_yard_phone:'(321) 465-7213',
+      toll_free_phone:'(866) 992-7988',
+      public_contact_email:'sales3@bigskysalvage.com',
+      business_hours_text:'Mon–Fri 9 AM–5 PM EST',
+      warehouse_address:'5255 E Irlo Bronson Memorial Highway\nUnit S395d\nSt. Cloud, FL 34771\nUnited States',
+      service_area_text:'Nationwide shipping. Local pickup by appointment or during posted business hours.',
+      storefront_content:{
+        specialist_section_title:'Big Sky Salvage Sales-3 Team Contacts',
+        fax_phone:'+1 (321) 900-4322',
+        team_contacts:[{display_name:'Steve Adams',job_title:'Delivery Manager',extension:'101',phone:'+1 (321) 465-7213',email:'steve@bigskysalvage.com'}],
+        order_journey_heading:'Track Your Order from Purchase to Delivery',
+        order_journey_intro:'Your order moves through clear fulfillment stages from purchase through final delivery.',
+        order_journey_steps:[
+          {title:'Order confirmed',description:'Your written order and payment details are confirmed.'},
+          {title:'Part assigned',description:'The compatible unit is assigned from Big Sky Salvage or a participating network yard.'},
+          {title:'Quality and fulfillment review',description:'The assigned unit is reviewed and prepared for shipment.'},
+          {title:'Shipment dispatched',description:'Carrier and tracking information are attached to the order when available.'},
+          {title:'Delivered and supported',description:'The Sales-3 Team remains available for delivery, warranty and return support.'}
+        ],
+        sample_testimonials_enabled:true,
+        sample_testimonials:[
+          {author:'Sample Customer',text:'The parts specialist helped confirm the vehicle details before the order.',is_sample:true},
+          {author:'Sample Customer',text:'Clear communication and helpful updates throughout the process.',is_sample:true},
+          {author:'Sample Customer',text:'The team made the part, delivery and warranty details easy to understand.',is_sample:true}
+        ]
+      },
+      partner_logos:{
+        shipping:[{name:'DHL'},{name:'Amazon Logistics'}],
+        payments:[{name:'Mastercard'},{name:'Discover'}],
+        financing:[{name:'Affirm'},{name:'Klarna'},{name:'PayTomorrow'}]
+      }
+    };
+  }
+
+  function effectiveConfig(config){
+    var base = fallbackConfig();
+    var cached = cachedConfig() || {};
+    var live = config || {};
+    var merged = Object.assign({}, base, cached, live);
+    merged.storefront_content = Object.assign({}, base.storefront_content, cached.storefront_content || {}, live.storefront_content || {});
+    merged.partner_logos = Object.assign({}, base.partner_logos, cached.partner_logos || {}, live.partner_logos || {});
+    return merged;
+  }
+
   function installHeaderPhones(config){
     var nav = document.querySelector('body>header nav');
     var local = nav && nav.querySelector('.header-phone');
@@ -62,6 +146,9 @@
     var tollValue = config && config.toll_free_phone ? config.toll_free_phone : '(866) 992-7988';
     toll.textContent = tollValue;
     toll.href = tel(tollValue);
+    var localValue = config && config.local_yard_phone ? config.local_yard_phone : '(321) 465-7213';
+    local.textContent = localValue;
+    local.href = tel(localValue);
     document.querySelectorAll('.floating-call').forEach(function(node){ node.remove(); });
     installMobileHeaderActions();
   }
@@ -94,6 +181,157 @@
         else document.body.appendChild(quote);
       }
     }
+  }
+
+  function repairHeaderRows(config){
+    var header = document.querySelector('body>header');
+    var nav = header && header.querySelector('nav');
+    if (!header || !nav) return;
+
+    var trust = header.querySelector('.header-trust');
+    if (!trust) {
+      trust = document.createElement('div');
+      trust.className = 'header-trust';
+      header.insertBefore(trust, header.firstChild);
+    }
+    trust.textContent = '';
+    [
+      {icon:'★',text:'VIN-Verified OEM Used Parts'},
+      {icon:'☎',text:config.toll_free_phone || '(866) 992-7988',href:tel(config.toll_free_phone || '(866) 992-7988')},
+      {icon:'◷',text:config.business_hours_text || 'Mon–Fri 9 AM–5 PM EST'},
+      {icon:'🚚',text:'Nationwide Shipping'}
+    ].forEach(function(item){
+      var node = item.href ? document.createElement('a') : document.createElement('span');
+      if (item.href) node.href = item.href;
+      node.textContent = item.icon + ' ' + item.text;
+      trust.appendChild(node);
+    });
+
+    var partners = header.querySelector('.header-partners');
+    if (partners) partners.remove();
+    partners = document.createElement('section');
+    partners.className = 'header-partners';
+    var labels = {shipping:'SHIPPING',payments:'PAYMENTS',financing:'FINANCING'};
+    Object.keys(labels).forEach(function(key){
+      var items = Array.isArray(config.partner_logos && config.partner_logos[key]) ? config.partner_logos[key] : [];
+      if (!items.length) return;
+      var group = document.createElement('div');
+      group.className = 'header-partner-group';
+      var heading = document.createElement('strong');
+      heading.textContent = labels[key];
+      group.appendChild(heading);
+      items.forEach(function(item){
+        var holder = document.createElement('span');
+        holder.className = 'partner-logo';
+        if (item.logo_url) {
+          var img = document.createElement('img');
+          img.src = item.logo_url;
+          img.alt = item.name || '';
+          img.loading = 'lazy';
+          img.addEventListener('error', function(){ holder.textContent = item.name || ''; holder.classList.add('text-fallback'); }, {once:true});
+          holder.appendChild(img);
+        } else holder.textContent = item.name || '';
+        group.appendChild(holder);
+      });
+      partners.appendChild(group);
+    });
+    if (partners.children.length) header.insertBefore(partners, nav);
+  }
+
+  function repairOrderJourney(config){
+    var how = document.querySelector('.how');
+    if (!how) return;
+    var content = config.storefront_content || {};
+    var rows = Array.isArray(content.order_journey_steps) ? content.order_journey_steps : [];
+    if (!rows.length) return;
+    var section = document.querySelector('.order-journey');
+    if (!section) {
+      section = document.createElement('section');
+      section.className = 'order-journey';
+      how.insertAdjacentElement('afterend', section);
+    }
+    section.textContent = '';
+    var eyebrow = document.createElement('p'); eyebrow.className='eyebrow'; eyebrow.textContent='AFTER YOU PLACE YOUR ORDER';
+    var h2=document.createElement('h2'); h2.textContent=content.order_journey_heading || 'Track Your Order from Purchase to Delivery';
+    var intro=document.createElement('p'); intro.className='section-intro'; intro.textContent=content.order_journey_intro || '';
+    var ol=document.createElement('ol');
+    rows.forEach(function(row,index){
+      var li=document.createElement('li'); var b=document.createElement('b'); var div=document.createElement('div'); var strong=document.createElement('strong'); var span=document.createElement('span');
+      b.textContent=String(index+1); strong.textContent=row.title || ''; span.textContent=row.description || ''; div.appendChild(strong); div.appendChild(span); li.appendChild(b); li.appendChild(div); ol.appendChild(li);
+    });
+    section.appendChild(eyebrow); section.appendChild(h2); section.appendChild(intro); section.appendChild(ol);
+  }
+
+  function repairFooter(config){
+    var footer = document.querySelector('body>footer');
+    if (!footer) return;
+    var content = config.storefront_content || {};
+
+    var about = footer.querySelector('.about-summary');
+    if (!about) {
+      about=document.createElement('section'); about.className='about-summary'; about.innerHTML='<p class="eyebrow">ABOUT US</p><h2></h2><p></p>'; footer.insertBefore(about, footer.firstChild);
+    }
+    about.querySelector('h2').textContent=content.about_heading || 'About BIG SKY SALVAGE';
+    about.querySelector('p:last-child').textContent=content.about_text || template((config.site_messages && config.site_messages.footer_about) || '{yard_name} is a trusted supplier of quality used OEM auto parts, powered by {network_name} and supported by {technology_name} technology. Every order is handled with a focus on quality, customer service, and dependable solutions. Local pickup is available by appointment or during posted business hours.', config);
+
+    var experience=footer.querySelector('.customer-experience');
+    if (!experience) { experience=document.createElement('section'); experience.className='customer-experience'; about.insertAdjacentElement('afterend', experience); }
+    experience.textContent='';
+    var eye=document.createElement('p'); eye.className='eyebrow'; eye.textContent='CUSTOMER EXPERIENCE';
+    var eh=document.createElement('h2'); eh.textContent='What Customers Say';
+    var ei=document.createElement('p'); ei.className='section-intro'; ei.textContent='Customer feedback and sample testimonials.';
+    var grid=document.createElement('div'); grid.className='review-grid';
+    var verified=Array.isArray(config.customer_reviews)?config.customer_reviews.filter(function(r){return Number(r.rating)===5 && !r.is_sample;}).slice(0,10):[];
+    var samples=content.sample_testimonials_enabled && Array.isArray(content.sample_testimonials)?content.sample_testimonials.slice(0,10):[];
+    (verified.length?verified:samples).forEach(function(review){
+      var card=document.createElement('article'); card.innerHTML='<div class="review-stars">★★★★★</div><blockquote></blockquote><strong></strong>';
+      card.querySelector('blockquote').textContent=review.text || ''; card.querySelector('strong').textContent=review.author || review.name || 'Customer';
+      if (!verified.length) { var badge=document.createElement('small'); badge.className='sample-badge'; badge.textContent='Sample testimonial'; card.insertBefore(badge,card.firstChild); }
+      grid.appendChild(card);
+    });
+    if (!grid.children.length) { var empty=document.createElement('p'); empty.className='reviews-empty'; empty.textContent='Verified customer reviews will appear here when available.'; grid.appendChild(empty); }
+    experience.appendChild(eye); experience.appendChild(eh); experience.appendChild(ei); experience.appendChild(grid);
+
+    var parts=footer.querySelector('.footer-parts-row');
+    var specialist=footer.querySelector('.footer-specialists');
+    if (!specialist) { specialist=document.createElement('section'); specialist.className='footer-specialists'; if (parts) parts.insertAdjacentElement('afterend',specialist); else footer.insertBefore(specialist,footer.querySelector('.footer-grid')); }
+    specialist.textContent='';
+    var sh=document.createElement('h2'); sh.textContent=content.specialist_section_title || 'Big Sky Salvage Sales-3 Team Contacts'; specialist.appendChild(sh);
+    var main=document.createElement('p'); main.appendChild(document.createTextNode('Sales-3 Team Main ')); var tollLink=document.createElement('a'); tollLink.href=tel(config.toll_free_phone); tollLink.textContent='Toll-Free: '+config.toll_free_phone; tollLink.style.fontWeight='800'; main.appendChild(tollLink); if(content.fax_phone) main.appendChild(document.createTextNode('    and    Fax: '+content.fax_phone)); specialist.appendChild(main);
+    (Array.isArray(content.team_contacts)?content.team_contacts:[]).forEach(function(person){
+      var p=document.createElement('p'); var name=person.display_name || [person.first_name,person.last_name].filter(Boolean).join(' ') || 'Parts Specialist'; p.appendChild(document.createTextNode(name+(person.job_title?', '+person.job_title:'')+(person.extension?' · Ext. '+person.extension:'')+' · Direct Number ')); var phone=document.createElement('a'); phone.href=tel(person.phone||config.local_yard_phone); phone.textContent=person.phone||config.local_yard_phone; p.appendChild(phone); p.appendChild(document.createTextNode(' · ')); var email=document.createElement('a'); email.href='mailto:'+(person.email||config.public_contact_email); email.textContent=person.email||config.public_contact_email; p.appendChild(email); specialist.appendChild(p);
+    });
+
+    var registered=footer.querySelector('[data-registered]'); if (config.registered_address) setLines(registered,config.registered_address);
+    var warehouse=footer.querySelector('[data-warehouse]'); if (config.warehouse_address) setLines(warehouse,config.warehouse_address);
+    var service=footer.querySelector('[data-service]'); if (config.service_area_text) service.textContent=config.service_area_text;
+
+    var footerLogo=footer.querySelector('[data-yard-logo]');
+    if (footerLogo && footerLogo.parentElement) {
+      var column=footerLogo.parentElement;
+      var footerAbout=column.querySelector('.footer-about'); if (!footerAbout){footerAbout=document.createElement('p');footerAbout.className='footer-about';footerLogo.insertAdjacentElement('afterend',footerAbout);} footerAbout.textContent=template((config.site_messages&&config.site_messages.footer_about)||'{yard_name} is a trusted supplier of quality used OEM auto parts, powered by {network_name} and supported by {technology_name} technology. Every order is handled with a focus on quality, customer service, and dependable solutions. Local pickup is available by appointment or during posted business hours.',config);
+      var terms=column.querySelector('.footer-payment-text'); if(!terms){terms=document.createElement('p');terms.className='footer-payment-text';footerAbout.insertAdjacentElement('afterend',terms);} if(config.site_messages&&config.site_messages.payment_fulfillment_terms) terms.textContent=template(config.site_messages.payment_fulfillment_terms,config);
+    }
+  }
+
+  function repairDynamicSections(config){
+    config=effectiveConfig(config);
+    installHeaderPhones(config);
+    repairHeaderRows(config);
+    repairOrderJourney(config);
+    repairFooter(config);
+    installMobileHeaderActions();
+  }
+
+  function recoverPublicConfig(){
+    var cached=cachedConfig();
+    if(cached) repairDynamicSections(cached);
+    var attempts=0;
+    function tryFetch(){
+      attempts += 1;
+      fetch(API_CONFIG,{headers:{Accept:'application/json'},cache:'no-store'}).then(function(response){ if(!response.ok) throw new Error('config'); return response.json(); }).then(function(config){ cacheConfig(config); repairDynamicSections(config); window.dispatchEvent(new CustomEvent('salvagepilot:config',{detail:config})); }).catch(function(){ if(attempts<3) window.setTimeout(tryFetch, attempts*1200); else repairDynamicSections(cached || fallbackConfig()); });
+    }
+    window.setTimeout(tryFetch,500);
   }
 
   function installMobileKeyboardHeaderCollapse(){
@@ -270,7 +508,9 @@
   }
 
   function applyPolish(config){
-    installHeaderPhones(config || {});
+    config=effectiveConfig(config);
+    cacheConfig(config);
+    repairDynamicSections(config);
     installQuoteValidation();
 
     var footer = document.querySelector('body>footer');
@@ -282,8 +522,6 @@
         eyebrow.textContent = 'QUALITY USED OEM PARTS';
         parts.insertBefore(eyebrow, parts.firstChild);
       }
-      var specialistTitle = footer.querySelector('.footer-specialists h2');
-      if (specialistTitle) specialistTitle.textContent = 'Big Sky Salvage Sales-3 Team Contacts';
       var paymentTerms = footer.querySelector('.footer-payment-text');
       if (paymentTerms) {
         paymentTerms.textContent = paymentTerms.textContent.replace(
@@ -323,10 +561,10 @@
   function boot(){
     installQuoteNavigation();
     installQuoteValidation();
-    installHeaderPhones({});
-    installMobileHeaderActions();
+    repairDynamicSections(cachedConfig() || fallbackConfig());
     installMobileKeyboardHeaderCollapse();
     window.addEventListener('resize', installMobileHeaderActions);
+    recoverPublicConfig();
     watchSuccess();
   }
 
