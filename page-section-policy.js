@@ -54,16 +54,21 @@
     });
   }
 
+  function cleanFooterLinks() {
+    removeAll('body > footer a[href="/contact/"], body > footer a[href="/#quote"], body > footer a[href="#quote"]');
+  }
+
   function applySectionPolicy(config) {
     var path = location.pathname.replace(/\/+$/, '') || '/';
     var isShop = path === '/shop';
     var isPolicy = path === '/privacy-policy' || path === '/warranty-terms-and-conditions';
+    var isShippingOrReturns = path === '/shipping-delivery' || path === '/returns';
     var isPartPage = /^\/used-[^/]+$/.test(path) && document.body.hasAttribute('data-default-part');
 
-    // Header Get Quote remains; remove duplicate floating quote everywhere.
     removeAll('.floating-quote');
     moveTollFreeToHeader(config);
     updateLabels();
+    cleanFooterLinks();
 
     if (isShop) {
       removeAll('main > .information-cta');
@@ -73,6 +78,10 @@
     if (isPolicy) {
       removeAll('footer > .about-summary, footer > .customer-experience, footer > .footer-parts-row');
       removeAll('main > .information-cta');
+    }
+
+    if (isShippingOrReturns) {
+      removeAll('footer > .about-summary, footer > .customer-experience, footer > .footer-parts-row');
     }
 
     if (isPartPage) {
@@ -93,6 +102,5 @@
     schedule(null);
   }
 
-  // Shared storefront sections and configured phone/title values are generated after public config loads.
   window.addEventListener('salvagepilot:config', function (event) { schedule(event.detail || null); });
 })();
