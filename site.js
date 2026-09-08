@@ -1,6 +1,58 @@
 (function () {
   'use strict';
 
+  // Canonical shared site components. All pages use these same definitions so a
+  // future header/footer/form/menu change is made once in site.js and appears everywhere.
+  function renderSharedSiteComponents() {
+    var header = document.querySelector('body > header');
+    if (header) {
+      header.innerHTML = '<nav><a class="brand" href="/"><img data-yard-logo src="/assets/logo.webp" width="260" height="72" alt="Big Sky Salvage"></a><button class="menu" aria-expanded="false" aria-controls="navlinks">Menu</button><div id="navlinks"><a href="/">Home</a><details><summary>Parts We Sell</summary><div></div></details><a href="/warranty-terms-and-conditions/">Warranty</a><a href="/privacy-policy/">Privacy</a><a href="/shop/">Shop</a><a data-track-order href="#">Order Status</a><a class="button small" href="#quote">Get Quote</a></div><a class="header-phone" data-local-phone href="tel:+13214657213">(321) 465-7213</a></nav>';
+    }
+
+    var form = document.querySelector('#quote');
+    if (form) {
+      var teamId = form.getAttribute('data-sales-team-id') || 'team-003';
+      form.className = 'quote';
+      form.setAttribute('data-sales-team-id', teamId);
+      form.innerHTML = '<div><p class="eyebrow">FAST PARTS REQUEST</p><h2 data-form-heading>Get Your Free Quote</h2><a class="quote-phone" data-toll-phone href="tel:+18669927988">(866) 992-7988</a><p data-form-description>BIG SKY SALVAGE LLC is a trusted supplier of quality used OEM auto parts and a participating yard in the U.S. Largest Salvage Network, powered by SalvagePilot technology.</p></div><input type="text" name="company" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="quote-step" data-step="1"><div class="grid"><label>Part needed<select name="partType" required><option value="">Select part</option></select></label><label>Make<select name="make" required disabled><option value="">Select make</option></select></label><label>Model<select name="model" required disabled><option value="">Select model</option></select></label><label>Model year<select name="year" required><option value="">Select year</option></select></label></div><button class="button submit" type="button" data-continue>Continue</button><div class="form-status" role="status" aria-live="polite"></div></div><div class="quote-step" data-step="2" hidden><div class="selection-summary"></div><div class="grid"><label>First name<input name="first_name" autocomplete="given-name" required></label><label>Last name<input name="last_name" autocomplete="family-name" required></label><label>Phone<input name="phone" type="tel" autocomplete="tel" required></label><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Delivery ZIP<input name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" required></label><label>VIN <span>(recommended)</span><input name="vin" minlength="11" maxlength="17" autocapitalize="characters"></label><label class="wide">Additional details <span>(optional)</span><textarea name="notes" rows="3"></textarea></label></div><button class="button submit" type="submit">Get Exact Price &amp; Availability</button><button class="back" type="button" data-back>Back</button><div class="form-status" role="status" aria-live="polite"></div><small>By submitting, you agree that Big Sky Salvage may contact you about this request. Message and data rates may apply.</small></div>';
+    }
+
+    var footer = document.querySelector('body > footer');
+    if (footer) {
+      footer.id = 'contact';
+      footer.innerHTML = '<div class="footer-grid"><div><img data-yard-logo src="/assets/logo.webp" width="230" height="76" alt="Big Sky Salvage"><p class="footer-payment-text">Secure payment options are available when your order is confirmed with a parts specialist.</p><p>Used auto parts sourcing with fitment support and nationwide shipping options.</p><p>Big Sky Salvage LLC serves customers nationwide through dedicated sales teams and the U.S. Largest Salvage Network.</p></div><div><h2>Parts</h2></div><div><h2>Contact Us</h2><h3>Registered Address</h3><p data-registered></p><h3>Warehouse Location</h3><p data-warehouse></p><h3>Service Area</h3><p data-service></p></div><div><h2>Customer Support</h2><a data-privacy href="/privacy-policy/">Privacy Policy</a><a data-warranty href="/warranty-terms-and-conditions/">Warranty &amp; Terms</a><a href="/returns/">Returns</a><a href="/shipping-delivery/">Shipping &amp; Delivery</a><a href="/contact/">Contact</a><a href="/#quote">Get Quote</a></div></div><div class="legal"><span data-footer-one>Copyright © 2026 Big Sky Salvage LLC</span><span data-footer-two>Powered by U.S. Largest Salvage Network LLC</span></div>';
+    }
+  }
+
+  renderSharedSiteComponents();
+
+  // Keep every page on the same current presentation assets as the home page.
+  (function ensureHomeShellAssets() {
+    if (!document.querySelector('link[href*="/ui-polish.css"]')) {
+      var polishCss = document.createElement('link');
+      polishCss.rel = 'stylesheet';
+      polishCss.href = '/ui-polish.css?v=20260907-2';
+      document.head.appendChild(polishCss);
+    }
+    [
+      ['/footer-overrides.js?v=20260907-10', 'footer-overrides.js'],
+      ['/ui-polish.js?v=20260907-2', 'ui-polish.js']
+    ].forEach(function (asset) {
+      if (document.querySelector('script[src*="/' + asset[1] + '"]')) return;
+      var script = document.createElement('script');
+      script.src = asset[0];
+      script.async = false;
+      script.onload = function () {
+        if (window.pilotcoreYardConfig && typeof window.pilotcoreYardConfig.then === 'function') {
+          window.pilotcoreYardConfig.then(function (config) {
+            if (config) window.dispatchEvent(new CustomEvent('salvagepilot:config', { detail: config }));
+          }).catch(function () {});
+        }
+      };
+      document.head.appendChild(script);
+    });
+  })();
+
   var API = 'https://api.salvagepilot.com';
   var SITE = location.origin;
   var TEAM = 'team-003';
@@ -216,7 +268,6 @@
       };
     }).filter(function (item) { return item.value && item.label; });
   }
-
 
   function renderEmphasizedDescription(config) {
     document.querySelectorAll('[data-form-description]').forEach(function (node) {
@@ -1007,9 +1058,6 @@
         step1.hidden = true;
         step2.hidden = false;
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-        window.requestAnimationFrame(function () {
-          step2.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
       }).catch(function () {});
     });
 
@@ -1091,6 +1139,7 @@
         status.textContent = message(publicConfig, 'form_success', 'Thank you. Your request was received. A {yard_display_name} {sales_team_name} parts specialist will contact you shortly.');
         submitting = false;
         button.textContent = message(publicConfig, 'form_submitted', 'Request Received');
+        if (status.scrollIntoView) status.scrollIntoView({ behavior: 'smooth', block: 'center' });
         window.dataLayer = window.dataLayer || [];
         window.dataLayer.push({
           event: 'salvagepilot_lead_submitted',
