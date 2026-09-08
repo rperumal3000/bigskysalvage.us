@@ -63,6 +63,37 @@
     toll.textContent = tollValue;
     toll.href = tel(tollValue);
     document.querySelectorAll('.floating-call').forEach(function(node){ node.remove(); });
+    installMobileHeaderActions();
+  }
+
+  function installMobileHeaderActions(){
+    var nav = document.querySelector('body>header nav');
+    var group = nav && nav.querySelector('.header-phone-group');
+    var chat = document.querySelector('.chat-button');
+    var quote = document.querySelector('.floating-quote');
+    var floatingActions = document.querySelector('.floating-actions');
+    if (!nav || !group) return;
+
+    if (window.innerWidth <= 900) {
+      if (chat && chat.parentNode !== group) {
+        chat.classList.add('header-chat-button');
+        group.appendChild(chat);
+      }
+      if (quote && quote.parentNode !== nav) {
+        quote.classList.add('header-floating-quote');
+        nav.appendChild(quote);
+      }
+    } else {
+      if (chat && chat.classList.contains('header-chat-button')) {
+        chat.classList.remove('header-chat-button');
+        document.body.appendChild(chat);
+      }
+      if (quote && quote.classList.contains('header-floating-quote')) {
+        quote.classList.remove('header-floating-quote');
+        if (floatingActions) floatingActions.appendChild(quote);
+        else document.body.appendChild(quote);
+      }
+    }
   }
 
   function installMobileKeyboardHeaderCollapse(){
@@ -293,7 +324,9 @@
     installQuoteNavigation();
     installQuoteValidation();
     installHeaderPhones({});
+    installMobileHeaderActions();
     installMobileKeyboardHeaderCollapse();
+    window.addEventListener('resize', installMobileHeaderActions);
     watchSuccess();
   }
 
