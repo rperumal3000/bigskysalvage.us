@@ -17,6 +17,27 @@
   background:#fff!important;
   color:var(--ink)!important;
 }
+/* These homepage rows live inside the navy footer. Extend their white background
+   across the full viewport so no navy side gutters remain. */
+body:not([data-default-part]):not([data-policy]) > footer > .why-choose,
+body:not([data-default-part]):not([data-policy]) > footer > .how,
+body:not([data-default-part]):not([data-policy]) > footer > .order-journey{
+  position:relative!important;
+  z-index:0!important;
+}
+body:not([data-default-part]):not([data-policy]) > footer > .why-choose::before,
+body:not([data-default-part]):not([data-policy]) > footer > .how::before,
+body:not([data-default-part]):not([data-policy]) > footer > .order-journey::before{
+  content:""!important;
+  position:absolute!important;
+  z-index:-1!important;
+  top:0!important;
+  bottom:0!important;
+  left:50%!important;
+  width:100vw!important;
+  transform:translateX(-50%)!important;
+  background:#fff!important;
+}
 .why-choose .eyebrow,
 .how .eyebrow,
 .order-journey .eyebrow{
