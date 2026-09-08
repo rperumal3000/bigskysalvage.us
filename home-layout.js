@@ -6,33 +6,29 @@
     var main = document.querySelector('body > main');
     if (!footer || !main) return;
 
-    // Header already contains Get Quote; keep the floating toll-free action only.
+    // Header already contains Get Quote; no duplicate floating quote.
     document.querySelectorAll('.floating-quote').forEach(function(node){ node.remove(); });
 
-    // FAQ belongs directly below Popular used OEM auto parts.
     var parts = main.querySelector(':scope > .parts');
-    var faq = main.querySelector(':scope > .faq:not(.part-specific-faq)');
-    if (parts && faq && parts.nextElementSibling !== faq) {
-      parts.insertAdjacentElement('afterend', faq);
-    }
-
-    // Footer row 1: How it works. Footer row 2: Track Your Order...
+    var faq = document.querySelector('.faq:not(.part-specific-faq)');
+    var about = document.querySelector('.about-summary');
+    var why = document.querySelector('.why-choose');
+    var experience = document.querySelector('.customer-experience');
     var how = document.querySelector('.how');
     var journey = document.querySelector('.order-journey');
-    if (how && how.parentElement !== footer) footer.insertBefore(how, footer.firstChild);
-    if (journey && journey.parentElement !== footer) {
-      if (how && how.parentElement === footer) how.insertAdjacentElement('afterend', journey);
-      else footer.insertBefore(journey, footer.firstChild);
-    } else if (journey && how && how.parentElement === footer && how.nextElementSibling !== journey) {
-      how.insertAdjacentElement('afterend', journey);
-    }
+    var qualityParts = document.querySelector('.footer-parts-row');
 
-    // Why Choose belongs immediately after About BIG SKY SALVAGE.
-    var about = footer.querySelector('.about-summary');
-    var why = document.querySelector('.why-choose');
-    if (about && why && about.nextElementSibling !== why) {
-      about.insertAdjacentElement('afterend', why);
-    }
+    // Home page body order after Popular used OEM auto parts:
+    // Common Questions -> About Us -> Why Choose Us -> Customer Experience
+    // -> How it works -> Track Your Order -> Quality Used OEM Parts.
+    var anchor = parts;
+    [faq, about, why, experience, how, journey, qualityParts].forEach(function(section){
+      if (!section || !anchor) return;
+      if (section.parentElement !== main || anchor.nextElementSibling !== section) {
+        anchor.insertAdjacentElement('afterend', section);
+      }
+      anchor = section;
+    });
   }
 
   function schedule(){ window.setTimeout(applyHomeLayout, 0); }
@@ -41,7 +37,4 @@
   else schedule();
 
   window.addEventListener('salvagepilot:config', schedule);
-
-  var observer = new MutationObserver(function(){ schedule(); });
-  observer.observe(document.documentElement, {childList:true, subtree:true});
 })();
