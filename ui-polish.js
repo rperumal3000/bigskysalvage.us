@@ -4,38 +4,71 @@
   var nativeScrollIntoView = Element.prototype.scrollIntoView;
   var suppressStepTwoScrollUntil = 0;
 
+  function resetQuoteForm(form){
+    if (!form) return;
+    form.reset();
+    var step1 = form.querySelector('[data-step="1"]');
+    var step2 = form.querySelector('[data-step="2"]');
+    if (step1) step1.hidden = false;
+    if (step2) step2.hidden = true;
+    form.querySelectorAll('.form-status').forEach(function(status){
+      status.className = 'form-status';
+      status.textContent = '';
+    });
+    var submit = form.querySelector('button[type="submit"]');
+    if (submit) {
+      submit.disabled = false;
+      submit.textContent = 'Get Exact Price & Availability';
+    }
+  }
+
   document.addEventListener('click', function(event){
     if (event.target.closest && event.target.closest('#quote [data-continue]')) {
-      suppressStepTwoScrollUntil = Date.now() + 1500;
+      suppressStepTwoScrollUntil = Date.now() + 1800;
     }
   }, true);
 
-  // Every Get Quote link should land at the top of the lead form, including same-page links.
+  // Handle same-page Get Quote links before the older form handler can scroll to the form.
   document.addEventListener('click', function(event){
-    var link = event.target.closest && event.target.closest('a[href$="#quote"]');
+    var link = event.target.closest && event.target.closest('a[href$="#quote"]:not(.skip)');
     if (!link) return;
     var targetUrl;
     try { targetUrl = new URL(link.href, location.href); } catch (error) { return; }
     if (targetUrl.pathname !== location.pathname) return;
-    var quote = document.querySelector('#quote');
-    if (!quote) return;
+    var form = document.querySelector('#quote');
+    if (!form) return;
     event.preventDefault();
-    if (history.replaceState) history.replaceState(null, '', '#quote');
-    nativeScrollIntoView.call(quote, {behavior:'smooth', block:'start'});
-  });
+    event.stopImmediatePropagation();
+    resetQuoteForm(form);
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#quote');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, true);
 
-  // A Get Quote link arriving from another page uses /#quote; align it to the form top after load.
+  // Cross-page /#quote navigation should settle at the page top, not halfway through the form.
   function alignQuoteHash(){
     if (location.hash !== '#quote') return;
-    var quote = document.querySelector('#quote');
-    if (!quote) return;
-    window.setTimeout(function(){ nativeScrollIntoView.call(quote, {behavior:'auto', block:'start'}); }, 0);
+    window.setTimeout(function(){ window.scrollTo(0, 0); }, 0);
   }
 
   Element.prototype.scrollIntoView = function(options){
     if (Date.now() < suppressStepTwoScrollUntil && this.matches && this.matches('#quote [data-step="2"]')) return;
     return nativeScrollIntoView.call(this, options);
   };
+
+  function keepStepOneExpanded(){
+    var form = document.querySelector('#quote');
+    if (!form || form.dataset.keepStepOneExpanded === 'true') return;
+    form.dataset.keepStepOneExpanded = 'true';
+    var step1 = form.querySelector('[data-step="1"]');
+    var step2 = form.querySelector('[data-step="2"]');
+    if (!step1 || !step2) return;
+
+    var observer = new MutationObserver(function(){
+      if (!step2.hidden && step1.hidden) step1.hidden = false;
+    });
+    observer.observe(step1, { attributes: true, attributeFilter: ['hidden'] });
+    observer.observe(step2, { attributes: true, attributeFilter: ['hidden'] });
+  }
 
   function emphasize(node, text, terms){
     if (!node) return;
@@ -90,7 +123,7 @@
   }
 
   window.addEventListener('salvagepilot:config', function(event){
-    window.setTimeout(function(){ applyPolish(event.detail || {}); alignQuoteHash(); }, 0);
+    window.setTimeout(function(){ applyPolish(event.detail || {}); keepStepOneExpanded(); alignQuoteHash(); }, 0);
   });
 
   function watchSuccess(){
@@ -108,7 +141,7 @@
     });
   }
 
-  function init(){ watchSuccess(); alignQuoteHash(); }
+  function init(){ keepStepOneExpanded(); watchSuccess(); alignQuoteHash(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
   else init();
 })();
