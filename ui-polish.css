@@ -1,12 +1,29 @@
 /* 2026-09-07 footer/header polish */
 .about-summary h2,
 .customer-experience h2,
-.footer-parts-row h2{
+.footer-parts-row h2,
+.why-choose h2,
+.how h2,
+.order-journey h2{
   color:var(--ink)!important;
   font-size:clamp(2rem,4vw,3.2rem)!important;
   line-height:1.12!important;
   letter-spacing:-.035em!important;
   margin:5px 0 15px!important;
+}
+.why-choose,
+.how,
+.order-journey{
+  background:#fff!important;
+  color:var(--ink)!important;
+}
+.why-choose .eyebrow,
+.how .eyebrow,
+.order-journey .eyebrow{
+  color:var(--orange)!important;
+}
+.why-choose .why-grid h3{
+  color:var(--orange)!important;
 }
 .footer-parts-row .footer-row-eyebrow{
   margin:0 0 8px!important;
