@@ -53,7 +53,14 @@ header>nav>a.header-toll-phone:hover,header>nav>a.header-toll-phone:focus-visibl
   .footer-grid{grid-template-columns:1fr!important;text-align:center!important}
   .footer-grid>div:first-child .footer-about,.footer-grid>div:first-child .footer-payment-text{text-align:left!important}
   #navlinks details>div{width:100%!important;height:min(62vh,440px)!important;max-height:min(62vh,440px)!important}
-  header>nav>a.header-toll-phone{padding:8px 10px!important}
+
+  /* Mobile header phone order: Toll-Free first, Local immediately after it. */
+  header>nav>a.header-toll-phone{display:inline-flex!important;order:20!important;padding:8px 10px!important}
+  header>nav>a.header-phone:not(.header-toll-phone){display:inline-flex!important;order:21!important;white-space:nowrap!important}
+
+  /* When the virtual keyboard is visible, collapse the first two header rows. */
+  html.mobile-keyboard-open body>header>.trustbar,
+  html.mobile-keyboard-open body>header>.partnerbar{display:none!important}
 
   /* Keep Salvage Chat anchored to the actual mobile bottom-right corner. */
   .chat-button{right:12px!important;bottom:12px!important;left:auto!important;top:auto!important;z-index:60!important}
