@@ -18,13 +18,17 @@
     if (!existing) {
       existing = document.createElement('a');
       existing.className = 'header-phone header-toll-phone';
-      local.insertAdjacentElement('afterend', existing);
     }
 
     var number = config && config.toll_free_phone ? config.toll_free_phone : '(866) 992-7988';
     existing.textContent = number;
     existing.href = tel(number);
     existing.setAttribute('aria-label', 'Toll-Free ' + number);
+
+    // Keep the mobile display order: Toll-Free first, then Local number.
+    if (existing.nextElementSibling !== local) {
+      local.parentNode.insertBefore(existing, local);
+    }
 
     removeAll('.floating-call');
   }
@@ -58,6 +62,66 @@
     removeAll('body > footer a[href="/contact/"], body > footer a[href="/#quote"], body > footer a[href="#quote"]');
   }
 
+  function installMobileKeyboardHeaderCollapse() {
+    if (document.documentElement.dataset.mobileKeyboardHeaderInstalled === 'true') return;
+    document.documentElement.dataset.mobileKeyboardHeaderInstalled = 'true';
+
+    var vv = window.visualViewport;
+    if (!vv) return;
+
+    var baseline = Math.max(window.innerHeight || 0, vv.height || 0);
+    var focused = false;
+
+    function isEditable(node) {
+      return !!(node && node.matches && node.matches('input, textarea, select, [contenteditable="true"]'));
+    }
+
+    function refreshBaseline() {
+      if (!focused) baseline = Math.max(window.innerHeight || 0, vv.height || 0);
+    }
+
+    function updateState() {
+      if (window.innerWidth > 900) {
+        document.documentElement.classList.remove('mobile-keyboard-open');
+        return;
+      }
+
+      if (!focused) {
+        refreshBaseline();
+        document.documentElement.classList.remove('mobile-keyboard-open');
+        return;
+      }
+
+      var keyboardHeight = baseline - vv.height;
+      var open = keyboardHeight > 120;
+      document.documentElement.classList.toggle('mobile-keyboard-open', open);
+    }
+
+    document.addEventListener('focusin', function (event) {
+      focused = isEditable(event.target);
+      if (focused) window.setTimeout(updateState, 60);
+    });
+
+    document.addEventListener('focusout', function () {
+      window.setTimeout(function () {
+        focused = isEditable(document.activeElement);
+        updateState();
+      }, 120);
+    });
+
+    vv.addEventListener('resize', updateState);
+    vv.addEventListener('scroll', updateState);
+    window.addEventListener('orientationchange', function () {
+      document.documentElement.classList.remove('mobile-keyboard-open');
+      focused = false;
+      baseline = window.innerHeight || vv.height;
+    });
+    window.addEventListener('resize', function () {
+      if (!focused) refreshBaseline();
+      updateState();
+    });
+  }
+
   function applySectionPolicy(config) {
     var path = location.pathname.replace(/\/+$/, '') || '/';
     var isShop = path === '/shop';
@@ -69,6 +133,7 @@
     moveTollFreeToHeader(config);
     updateLabels();
     cleanFooterLinks();
+    installMobileKeyboardHeaderCollapse();
 
     if (isShop) {
       removeAll('main > .information-cta');
