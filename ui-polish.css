@@ -1,0 +1,43 @@
+/* 2026-09-07 footer/header polish */
+.about-summary h2,
+.customer-experience h2,
+.footer-parts-row h2{
+  color:var(--ink)!important;
+  font-size:clamp(2rem,4vw,3.2rem)!important;
+  line-height:1.12!important;
+  letter-spacing:-.035em!important;
+  margin:5px 0 15px!important;
+}
+.footer-parts-row .footer-row-eyebrow{
+  margin:0 0 8px!important;
+  color:var(--orange)!important;
+  font-size:.82rem!important;
+  font-weight:850!important;
+  letter-spacing:.09em!important;
+  text-transform:uppercase!important;
+}
+.footer-specialists h2{font-size:1.5rem!important;line-height:1.25!important}
+.footer-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  justify-items:center!important;
+  align-items:start!important;
+  text-align:center!important;
+  border-top:1px solid rgba(255,255,255,.28)!important;
+}
+.footer-grid>div{width:100%;max-width:380px;margin:0 auto!important}
+.footer-grid img{margin-left:auto!important;margin-right:auto!important}
+.footer-grid a{margin-left:auto!important;margin-right:auto!important}
+header>nav{
+  min-height:58px!important;
+  padding-top:4px!important;
+  padding-bottom:4px!important;
+}
+header .brand img{
+  height:76px!important;
+  max-width:230px!important;
+}
+@media(max-width:900px){
+  header>nav{min-height:58px!important}
+  header .brand img{height:58px!important;max-width:174px!important}
+  .footer-grid{grid-template-columns:1fr!important;text-align:center!important}
+}
