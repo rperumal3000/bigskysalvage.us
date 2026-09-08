@@ -65,6 +65,40 @@
     document.querySelectorAll('.floating-call').forEach(function(node){ node.remove(); });
   }
 
+  function installMobileKeyboardHeaderCollapse(){
+    if (!window.visualViewport || document.documentElement.dataset.keyboardHeaderInstalled === 'true') return;
+    document.documentElement.dataset.keyboardHeaderInstalled = 'true';
+    var baselineHeight = Math.max(window.innerHeight, window.visualViewport.height);
+    var focused = false;
+
+    function isFormEntryField(node){
+      return Boolean(node && node.closest && node.closest('#quote') && node.matches('input, textarea, select'));
+    }
+
+    function update(){
+      if (!focused) baselineHeight = Math.max(baselineHeight, window.innerHeight, window.visualViewport.height);
+      var keyboardOpen = focused && window.innerWidth <= 900 && (baselineHeight - window.visualViewport.height > 120);
+      document.documentElement.classList.toggle('mobile-keyboard-open', keyboardOpen);
+    }
+
+    document.addEventListener('focusin', function(event){
+      focused = isFormEntryField(event.target);
+      if (focused) window.setTimeout(update, 60);
+    });
+    document.addEventListener('focusout', function(){
+      focused = false;
+      window.setTimeout(function(){
+        if (!isFormEntryField(document.activeElement)) document.documentElement.classList.remove('mobile-keyboard-open');
+      }, 120);
+    });
+    window.visualViewport.addEventListener('resize', update);
+    window.visualViewport.addEventListener('scroll', update);
+    window.addEventListener('orientationchange', function(){
+      document.documentElement.classList.remove('mobile-keyboard-open');
+      baselineHeight = window.innerHeight;
+    });
+  }
+
   function getErrorNode(field){
     var label = field && field.closest('label');
     if (!label) return null;
@@ -259,6 +293,7 @@
     installQuoteNavigation();
     installQuoteValidation();
     installHeaderPhones({});
+    installMobileKeyboardHeaderCollapse();
     watchSuccess();
   }
 
