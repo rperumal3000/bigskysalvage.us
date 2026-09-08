@@ -1,6 +1,35 @@
 (function () {
   'use strict';
 
+  // Keep every page on the same header/footer/form presentation as the home page.
+  // Home already declares these assets directly; older subpages do not, so load
+  // them only when they are missing and re-dispatch config after each JS helper loads.
+  (function ensureHomeShellAssets() {
+    if (!document.querySelector('link[href*="/ui-polish.css"]')) {
+      var polishCss = document.createElement('link');
+      polishCss.rel = 'stylesheet';
+      polishCss.href = '/ui-polish.css?v=20260907-2';
+      document.head.appendChild(polishCss);
+    }
+    [
+      ['/footer-overrides.js?v=20260907-10', 'footer-overrides.js'],
+      ['/ui-polish.js?v=20260907-2', 'ui-polish.js']
+    ].forEach(function (asset) {
+      if (document.querySelector('script[src*="/' + asset[1] + '"]')) return;
+      var script = document.createElement('script');
+      script.src = asset[0];
+      script.async = false;
+      script.onload = function () {
+        if (window.pilotcoreYardConfig && typeof window.pilotcoreYardConfig.then === 'function') {
+          window.pilotcoreYardConfig.then(function (config) {
+            if (config) window.dispatchEvent(new CustomEvent('salvagepilot:config', { detail: config }));
+          }).catch(function () {});
+        }
+      };
+      document.head.appendChild(script);
+    });
+  })();
+
   var API = 'https://api.salvagepilot.com';
   var SITE = location.origin;
   var TEAM = 'team-003';
@@ -216,7 +245,6 @@
       };
     }).filter(function (item) { return item.value && item.label; });
   }
-
 
   function renderEmphasizedDescription(config) {
     document.querySelectorAll('[data-form-description]').forEach(function (node) {
