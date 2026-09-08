@@ -50,6 +50,13 @@
       }
       var specialistTitle = footer.querySelector('.footer-specialists h2');
       if (specialistTitle) specialistTitle.textContent = 'Big Sky Salvage Sales-3 Team Contacts';
+      var paymentTerms = footer.querySelector('.footer-payment-text');
+      if (paymentTerms) {
+        paymentTerms.textContent = paymentTerms.textContent.replace(
+          /By placing an order, you agree to the written quote, invoice, Warranty & Terms, and other applicable terms\.?/i,
+          'By placing an order, you agree to the written quote, invoice, Warranty & Terms, Privacy Policy, Returns, and other applicable terms.'
+        );
+      }
     }
 
     var disclosure = document.querySelector('#quote [data-step="2"] > small');
