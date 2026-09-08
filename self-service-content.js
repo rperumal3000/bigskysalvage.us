@@ -98,8 +98,8 @@
     var eyebrow=document.createElement('p'); eyebrow.className='eyebrow'; eyebrow.textContent='PART-SPECIFIC QUESTIONS';
     var h=document.createElement('h2'); h.textContent='Frequently Asked Questions';
     section.appendChild(eyebrow); section.appendChild(h); details(section,rows);
-    var content=main.querySelector('.content, .part-visual, .hero');
-    if(content) content.insertAdjacentElement('afterend',section); else main.appendChild(section);
+    // Keep part-specific questions as the final body section immediately before the shared footer.
+    main.appendChild(section);
   }
 
   function movePaymentTerms(){
