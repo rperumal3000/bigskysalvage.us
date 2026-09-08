@@ -10,6 +10,28 @@
     }
   }, true);
 
+  // Every Get Quote link should land at the top of the lead form, including same-page links.
+  document.addEventListener('click', function(event){
+    var link = event.target.closest && event.target.closest('a[href$="#quote"]');
+    if (!link) return;
+    var targetUrl;
+    try { targetUrl = new URL(link.href, location.href); } catch (error) { return; }
+    if (targetUrl.pathname !== location.pathname) return;
+    var quote = document.querySelector('#quote');
+    if (!quote) return;
+    event.preventDefault();
+    if (history.replaceState) history.replaceState(null, '', '#quote');
+    nativeScrollIntoView.call(quote, {behavior:'smooth', block:'start'});
+  });
+
+  // A Get Quote link arriving from another page uses /#quote; align it to the form top after load.
+  function alignQuoteHash(){
+    if (location.hash !== '#quote') return;
+    var quote = document.querySelector('#quote');
+    if (!quote) return;
+    window.setTimeout(function(){ nativeScrollIntoView.call(quote, {behavior:'auto', block:'start'}); }, 0);
+  }
+
   Element.prototype.scrollIntoView = function(options){
     if (Date.now() < suppressStepTwoScrollUntil && this.matches && this.matches('#quote [data-step="2"]')) return;
     return nativeScrollIntoView.call(this, options);
@@ -49,7 +71,7 @@
         parts.insertBefore(eyebrow, parts.firstChild);
       }
       var specialistTitle = footer.querySelector('.footer-specialists h2');
-      if (specialistTitle) specialistTitle.textContent = 'Big Sky Salvage Sales-3 Team Contacts';
+      if (specialistTitle) specialistTitle.textContent = 'Big Sky Sales-3 Team Contacts';
       var paymentTerms = footer.querySelector('.footer-payment-text');
       if (paymentTerms) {
         paymentTerms.textContent = paymentTerms.textContent.replace(
@@ -68,7 +90,7 @@
   }
 
   window.addEventListener('salvagepilot:config', function(event){
-    window.setTimeout(function(){ applyPolish(event.detail || {}); }, 0);
+    window.setTimeout(function(){ applyPolish(event.detail || {}); alignQuoteHash(); }, 0);
   });
 
   function watchSuccess(){
@@ -86,6 +108,7 @@
     });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchSuccess, {once:true});
-  else watchSuccess();
+  function init(){ watchSuccess(); alignQuoteHash(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
+  else init();
 })();

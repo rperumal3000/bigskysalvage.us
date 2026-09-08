@@ -45,18 +45,28 @@
     }
   }
 
+  function numberPrivacySections() {
+    if (document.body.getAttribute('data-policy') !== 'privacy') return;
+    var headings = document.querySelectorAll('[data-policy-sections] > section > h2, [data-policy-contact] > h2');
+    headings.forEach(function (heading, index) {
+      var clean = heading.textContent.replace(/^\s*\d+[.)]?\s*/, '');
+      heading.textContent = (index + 1) + '. ' + clean;
+    });
+  }
+
   function applySectionPolicy(config) {
     var path = location.pathname.replace(/\/+$/, '') || '/';
     var isShop = path === '/shop';
     var isPolicy = path === '/privacy-policy' || path === '/warranty-terms-and-conditions';
     var isPartPage = /^\/used-[^/]+$/.test(path) && document.body.hasAttribute('data-default-part');
 
-    // Header Get Quote remains; remove the duplicate floating quote everywhere.
+    // Header Get Quote remains; remove duplicate floating quote everywhere.
     removeAll('.floating-quote');
     moveTollFreeToHeader(config);
     updateLabels();
 
     if (isShop) {
+      removeAll('main > .information-cta');
       removeAll('footer > .about-summary, footer > .customer-experience, footer > .footer-parts-row');
     }
 
@@ -69,6 +79,8 @@
       removeAll('main > .how, main > .faq, main > .part-specific-faq');
       removeAll('footer > .how, footer > .order-journey, footer > .about-summary, footer > .customer-experience, footer > .footer-parts-row');
     }
+
+    numberPrivacySections();
   }
 
   function schedule(config) {
