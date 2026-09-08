@@ -1,6 +1,9 @@
 (function(){
   'use strict';
 
+  if (window.__bigSkyUiPolishInstalled) return;
+  window.__bigSkyUiPolishInstalled = true;
+
   var nativeScrollIntoView = Element.prototype.scrollIntoView;
   var suppressStepTwoScrollUntil = 0;
 
