@@ -26,10 +26,11 @@ body:not([data-default-part]):not([data-policy]) > footer > .order-journey::befo
 .why-choose .why-grid h3{color:var(--orange)!important}
 .footer-parts-row .footer-row-eyebrow{margin:0 0 8px!important;color:var(--orange)!important;font-size:.82rem!important;font-weight:850!important;letter-spacing:.09em!important;text-transform:uppercase!important}
 .header-partner-group>strong,.footer-specialists h2,.footer-grid h2{color:var(--orange)!important}
-.footer-specialists h2{font-size:1.5rem!important;line-height:1.25!important}
+.footer-specialists h2{font-size:1.5rem!important;line-height:1.25!important;max-width:1240px!important;width:100%!important;margin:0 auto 18px!important;padding:0 24px!important}
 .footer-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;justify-items:center!important;align-items:start!important;text-align:center!important;border-top:1px solid rgba(255,255,255,.28)!important}
 .footer-grid>div{width:100%;max-width:380px;margin:0 auto!important}
 .footer-grid img{margin-left:auto!important;margin-right:auto!important}
+.footer-grid img[data-yard-logo]{height:76px!important;max-width:230px!important;width:auto!important;object-fit:contain!important}
 .footer-grid a{margin-left:auto!important;margin-right:auto!important}
 .footer-grid>div:first-child .footer-about,.footer-grid>div:first-child .footer-payment-text{text-align:left!important}
 .availability-summary{margin:14px 0 18px!important;padding:16px 18px!important;background:#f0fdf4!important;border:1px solid #bbf7d0!important;border-radius:12px!important;box-shadow:0 8px 20px rgba(22,101,52,.08)!important;text-align:left!important}
@@ -59,6 +60,7 @@ header>nav>a.header-toll-phone:hover,header>nav>a.header-toll-phone:focus-visibl
   header>nav{min-height:58px!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 8px!important}
   header .brand img{height:58px!important;max-width:174px!important}
   .footer-grid{grid-template-columns:1fr!important;text-align:center!important}
+  .footer-grid img[data-yard-logo]{height:58px!important;max-width:174px!important}
   .footer-grid>div:first-child .footer-about,.footer-grid>div:first-child .footer-payment-text{text-align:left!important}
   #navlinks details>div{width:100%!important;height:min(62vh,440px)!important;max-height:min(62vh,440px)!important}
 
@@ -88,7 +90,7 @@ header>nav>a.header-toll-phone:hover,header>nav>a.header-toll-phone:focus-visibl
   .footer-parts-row a{min-width:0!important;padding:10px 5px!important;font-size:.76rem!important;line-height:1.25!important;overflow-wrap:anywhere!important}
 
   .footer-specialists{padding:24px 16px!important;text-align:left!important}
-  .footer-specialists h2{text-align:center!important;margin:0 0 14px!important;font-size:1.35rem!important}
+  .footer-specialists h2{text-align:center!important;margin:0 auto 14px!important;padding:0 16px!important;font-size:1.35rem!important}
   .footer-specialists .specialist-main,.footer-specialists .specialist-contact-list{max-width:520px!important}
   .footer-specialists .specialist-main{padding:12px 14px!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:12px!important;background:rgba(255,255,255,.07)!important}
   .footer-specialists .specialist-contact-list li{padding:12px 12px!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:12px!important;background:rgba(255,255,255,.07)!important}
