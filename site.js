@@ -1,1 +1,1 @@
-(function(){'use strict';function load(src,done){var s=document.createElement('script');s.src=src;s.async=false;if(done)s.onload=done;document.head.appendChild(s);}load('/page-section-policy.js?v=20260908-4',function(){load('/site-core.js?v=20260908-1');});})();
+(function(){'use strict';function load(src,done){var s=document.createElement('script');s.src=src;s.async=false;if(done)s.onload=done;document.head.appendChild(s);}load('/shared-shell.js?v=20260908-1',function(){load('/page-section-policy.js?v=20260908-5',function(){load('/site-core.js?v=20260908-1');});});})();
