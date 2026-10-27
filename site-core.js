@@ -1142,13 +1142,37 @@
     var compose = document.querySelector('#chat-compose');
     var messages = document.querySelector('#chat-messages');
     var token = localStorage.getItem('pilotcore_chat_token') || '';
+    var timer = null;
+    var loading = false;
+    var status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.className = 'chat-status';
+    chat.appendChild(status);
 
+    function report(message) { status.textContent = message || ''; }
+    function stopPolling() {
+      if (timer !== null) window.clearInterval(timer);
+      timer = null;
+    }
+    function startPolling() {
+      if (timer !== null || !token || chat.hidden) return;
+      timer = window.setInterval(function () {
+        if (!document.hidden && !chat.hidden && token) loadChat().catch(function () {});
+      }, 5000);
+    }
     function openChat(open) {
       chat.hidden = !open;
       chatButton.setAttribute('aria-expanded', String(open));
-      if (open && token) loadChat();
+      if (!open) { stopPolling(); return; }
+      if (token) { startPolling(); loadChat().catch(function () {}); }
+      fetch(API + '/api/public/chat/configuration?site_url=' + encodeURIComponent(SITE))
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (config) {
+          if (!config || !config.team_name) return;
+          var heading = chat.querySelector('header');
+          if (heading && heading.firstChild) heading.firstChild.textContent = config.team_name + ' Customer Support ';
+        }).catch(function () {});
     }
-
     function render(rows) {
       messages.textContent = '';
       rows.forEach(function (message) {
@@ -1157,27 +1181,43 @@
         paragraph.className = message.direction === 'inbound' ? 'customer-message' : 'support-message';
         messages.appendChild(paragraph);
       });
+      messages.scrollTop = messages.scrollHeight;
     }
-
     function loadChat() {
+      if (loading) return Promise.resolve();
+      loading = true;
       return fetch(API + '/api/public/chat/messages', {
         headers: { Authorization: 'Bearer ' + token }
       }).then(function (response) {
-        if (!response.ok) throw new Error('Chat unavailable');
+        if (response.status === 401) {
+          token = '';
+          localStorage.removeItem('pilotcore_chat_token');
+          stopPolling();
+          start.hidden = false;
+          compose.hidden = true;
+          throw new Error('Please enter your details to reconnect to the support team.');
+        }
+        if (!response.ok) throw new Error('Chat is temporarily unavailable. Please try again.');
         return response.json();
       }).then(function (data) {
         render(data.messages || []);
         start.hidden = true;
         compose.hidden = false;
+        loading = false;
+        report('');
+        startPolling();
+      }).catch(function (error) {
+        loading = false;
+        report(error.message);
+        throw error;
       });
     }
-
     chatButton.addEventListener('click', function () { openChat(chat.hidden); });
     close.addEventListener('click', function () { openChat(false); });
-
     start.addEventListener('submit', function (event) {
       event.preventDefault();
       var data = new FormData(start);
+      report('Connecting to the team...');
       fetch(API + '/api/public/chat/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1189,34 +1229,37 @@
           resume_token: token || null
         })
       }).then(function (response) {
-        if (!response.ok) throw new Error('Chat unavailable');
+        if (!response.ok) throw new Error('Chat is temporarily unavailable. Please try again.');
         return response.json();
       }).then(function (session) {
         token = session.access_token;
         localStorage.setItem('pilotcore_chat_token', token);
         return loadChat();
-      });
+      }).catch(function (error) { report(error.message); });
     });
-
     compose.addEventListener('submit', function (event) {
       event.preventDefault();
       var field = compose.elements.message;
       var body = field.value.trim();
       if (!body) return;
+      var button = compose.querySelector('button[type="submit"]') || compose.querySelector('button');
+      if (button && button.disabled) return;
+      if (button) button.disabled = true;
       fetch(API + '/api/public/chat/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({ body_text: body })
       }).then(function (response) {
-        if (!response.ok) throw new Error('Message failed');
+        if (!response.ok) throw new Error('Message was not confirmed. Please check the chat before trying again.');
         field.value = '';
         return loadChat();
-      });
+      }).catch(function (error) { report(error.message); })
+        .then(function () { if (button) button.disabled = false; });
     });
-
     if (token) {
       start.hidden = true;
       compose.hidden = false;
+      startPolling();
     }
   }
 
