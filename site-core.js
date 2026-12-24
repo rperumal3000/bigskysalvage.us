@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var API = 'https://api.salvagepilot.com';
+  var API = 'https://api.pilotcore.app';
   var SITE = location.origin;
   var TEAM = 'team-003';
   var FORM = 'Main Contact';

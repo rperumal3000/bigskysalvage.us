@@ -1,7 +1,7 @@
 (function(){
   'use strict';
 
-  var API = 'https://api.salvagepilot.com/api/public/google-reviews';
+  var API = 'https://api.pilotcore.app/api/public/google-reviews';
   var cachedReviews = null;
   var loading = null;
 

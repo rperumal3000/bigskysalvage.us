@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var API = 'https://api.salvagepilot.com';
+  var API = 'https://api.pilotcore.app';
   var form = document.querySelector('#rma-form');
   var result = document.querySelector('#rma-result');
   var confirmBox = document.querySelector('#rma-confirm');
