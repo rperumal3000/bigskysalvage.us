@@ -56,7 +56,7 @@
     var mainEmail = (config && config.public_contact_email) || 'sales3@bigskysalvage.com';
     var contacts = Array.isArray(content.team_contacts) && content.team_contacts.length
       ? content.team_contacts
-      : [{display_name:'Steve Adams', job_title:'Delivery Manager', extension:'101', phone:'+1 (321) 465-7213', email:'steve@bigskysalvage.com'}];
+      : [{display_name:'Steve Adams', job_title:'Delivery Manager', extension:'101', phone:'+1 (407) 610-1998', email:'steve@bigskysalvage.com'}];
 
     specialist.textContent = '';
     var heading = document.createElement('h2');

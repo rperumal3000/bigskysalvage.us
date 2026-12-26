@@ -29,14 +29,14 @@
     section.appendChild(main);
 
     var contacts=Array.isArray(content.team_contacts)?content.team_contacts:[];
-    if(!contacts.length)contacts=[{display_name:'Steve Adams',job_title:'Delivery Manager',extension:'101',phone:'+1 (321) 465-7213',email:'steve@bigskysalvage.com'}];
+    if(!contacts.length)contacts=[{display_name:'Steve Adams',job_title:'Delivery Manager',extension:'101',phone:'+1 (407) 610-1998',email:'steve@bigskysalvage.com'}];
     contacts.forEach(function(person,index){
       var p=document.createElement('p');
       p.className='sales3-person-contact';
       var name=person.display_name||[person.first_name,person.last_name].filter(Boolean).join(' ')||'Parts Specialist';
       p.appendChild(document.createTextNode((index+1)+'. '+name+' | '+(person.job_title||'Parts Specialist')+(person.extension?' | Ext '+person.extension:'')+' '));
       p.appendChild(document.createElement('br'));
-      var phone=person.phone||config.local_yard_phone||'+1 (321) 465-7213';
+      var phone=person.phone||config.local_yard_phone||'+1 (407) 610-1998';
       p.appendChild(link(tel(phone),phone));
       p.appendChild(document.createTextNode(' | '));
       var email=person.email||(index===0?'steve@bigskysalvage.com':config.public_contact_email);
